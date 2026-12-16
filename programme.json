@@ -1,0 +1,331 @@
+{
+  "startDate": "2026-12-14",
+  "rampInWeeks": 2,
+  "rampNote": "stop every set with 2-3 reps in reserve",
+  "defaults": {
+    "loadStepKg": 2.5,
+    "assistStepKg": 5,
+    "restSeconds": 90
+  },
+  "exerciseLibrary": [
+    {
+      "id": "assisted-pull-up",
+      "name": "Assisted Pull-up",
+      "tracking": "assist",
+      "primaryMuscle": "back",
+      "secondaryMuscle": "biceps",
+      "assistStepKg": 5
+    },
+    {
+      "id": "db-bench-press",
+      "name": "DB Bench Press",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "chest",
+      "secondaryMuscle": "triceps"
+    },
+    {
+      "id": "cable-row",
+      "name": "Cable Row",
+      "tracking": "load",
+      "primaryMuscle": "back",
+      "secondaryMuscle": "biceps"
+    },
+    {
+      "id": "push-up",
+      "name": "Push-up",
+      "tracking": "reps",
+      "equipment": "bodyweight",
+      "primaryMuscle": "chest",
+      "secondaryMuscle": "triceps",
+      "progressionHints": ["ยกเท้าให้สูงขึ้น", "ลงช้าลง 3 วินาที", "ถือหรือใส่น้ำหนักเพิ่ม"],
+      "variants": [
+        { "id": "feet-elevated", "name": "Feet-elevated" },
+        { "id": "3-sec-eccentric", "name": "3-sec eccentric" }
+      ]
+    },
+    {
+      "id": "assisted-dip",
+      "name": "Assisted Dip",
+      "tracking": "assist",
+      "primaryMuscle": "chest",
+      "secondaryMuscle": "triceps",
+      "assistStepKg": 5
+    },
+    {
+      "id": "lateral-raise",
+      "name": "Lateral Raise",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "primaryMuscle": "side-delt",
+      "loadStepKg": 1
+    },
+    {
+      "id": "face-pull",
+      "name": "Face Pull",
+      "tracking": "load",
+      "primaryMuscle": "rear-delt"
+    },
+    {
+      "id": "active-hang",
+      "name": "Active Hang",
+      "tracking": "seconds",
+      "equipment": "bodyweight",
+      "timeStepSeconds": 5,
+      "primaryMuscle": "grip"
+    },
+    {
+      "id": "hack-back-squat",
+      "name": "Hack/Back Squat",
+      "tracking": "load",
+      "equipment": "machine",
+      "primaryMuscle": "quads",
+      "secondaryMuscle": "glutes",
+      "variants": [
+        { "id": "hack", "name": "Hack Squat" },
+        { "id": "back", "name": "Back Squat" }
+      ]
+    },
+    {
+      "id": "rdl",
+      "name": "RDL",
+      "tracking": "load",
+      "equipment": "barbell",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscle": "glutes"
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "Seated Leg Curl",
+      "tracking": "load",
+      "primaryMuscle": "hamstrings"
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "Standing Calf Raise",
+      "tracking": "load",
+      "primaryMuscle": "calves"
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead Bug",
+      "tracking": "reps",
+      "equipment": "bodyweight",
+      "primaryMuscle": "core",
+      "coachNote": "จำนวนต่อข้าง",
+      "progressionHints": ["ลงช้าลง", "ถือดัมเบลหรือแผ่นน้ำหนักเบาๆ"]
+    },
+    {
+      "id": "chest-supported-row",
+      "name": "Chest-Supported Row",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "back",
+      "secondaryMuscle": "biceps"
+    },
+    {
+      "id": "db-ohp",
+      "name": "DB OHP",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "shoulders",
+      "secondaryMuscle": "triceps"
+    },
+    {
+      "id": "rear-delt-fly",
+      "name": "Rear-Delt Fly",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "rear-delt"
+    },
+    {
+      "id": "hammer-curl",
+      "name": "Hammer Curl",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "biceps"
+    },
+    {
+      "id": "oh-cable-triceps",
+      "name": "Overhead Cable Triceps Ext",
+      "tracking": "load",
+      "primaryMuscle": "triceps"
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg Press",
+      "tracking": "load",
+      "equipment": "machine",
+      "primaryMuscle": "quads",
+      "secondaryMuscle": "glutes"
+    },
+    {
+      "id": "supported-split-squat",
+      "name": "Supported Split Squat",
+      "tracking": "load",
+      "equipment": "dumbbell",
+      "loadStepKg": 2,
+      "primaryMuscle": "quads",
+      "secondaryMuscle": "glutes",
+      "coachNote": "เรปของขาที่อ่อนกว่า"
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "Lying Leg Curl",
+      "tracking": "load",
+      "primaryMuscle": "hamstrings"
+    },
+    {
+      "id": "seated-calf-raise",
+      "name": "Seated Calf Raise",
+      "tracking": "load",
+      "primaryMuscle": "calves"
+    },
+    {
+      "id": "hanging-knee-raise",
+      "name": "Hanging Knee Raise",
+      "tracking": "reps",
+      "equipment": "bodyweight",
+      "primaryMuscle": "core",
+      "progressionHints": ["ลงช้าลง", "ยกเข่าสูงขึ้นหรือเหยียดขามากขึ้น"]
+    }
+  ],
+  "plans": [
+    {
+      "id": "upper-lower-4",
+      "name": "Upper/Lower 4 วัน",
+      "plannedSessions": 4,
+      "timeShortCutOrder": ["hammer-curl", "shoulder-pair", "db-ohp"],
+      "sessions": [
+        {
+          "id": "upper-a",
+          "name": "Upper A",
+          "dayName": "Mon",
+          "weekday": 1,
+          "warmup": null,
+          "slots": [
+            { "id": "ua-pullup", "exerciseId": "assisted-pull-up", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "ua-bench", "exerciseId": "db-bench-press", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "ua-row", "exerciseId": "cable-row", "sets": 3, "repsMin": 8, "repsMax": 12, "superset": "ss-ua-row", "timeShortGroup": null },
+            { "id": "ua-pushup", "exerciseId": "push-up", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": "ss-ua-row", "timeShortGroup": null },
+            { "id": "ua-dip", "exerciseId": "assisted-dip", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "ua-lateral", "exerciseId": "lateral-raise", "sets": 3, "repsMin": 12, "repsMax": 20, "superset": "ss-ua-shoulder", "timeShortGroup": "shoulder-pair" },
+            { "id": "ua-facepull", "exerciseId": "face-pull", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": "ss-ua-shoulder", "timeShortGroup": "shoulder-pair" },
+            { "id": "ua-hang", "exerciseId": "active-hang", "sets": 2, "repsMin": 20, "repsMax": 30, "superset": null, "timeShortGroup": null }
+          ]
+        },
+        {
+          "id": "lower-a",
+          "name": "Lower A",
+          "dayName": "Tue",
+          "weekday": 2,
+          "warmup": "single-leg balance 2-3 min",
+          "slots": [
+            { "id": "la-squat", "exerciseId": "hack-back-squat", "sets": 4, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "la-rdl", "exerciseId": "rdl", "sets": 3, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "la-curl", "exerciseId": "seated-leg-curl", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-la-calf", "timeShortGroup": null },
+            { "id": "la-calf", "exerciseId": "standing-calf-raise", "sets": 3, "repsMin": 12, "repsMax": 15, "superset": "ss-la-calf", "timeShortGroup": null },
+            { "id": "la-deadbug", "exerciseId": "dead-bug", "sets": 2, "repsMin": 10, "repsMax": 10, "superset": null, "timeShortGroup": null }
+          ]
+        },
+        {
+          "id": "upper-b",
+          "name": "Upper B",
+          "dayName": "Thu",
+          "weekday": 4,
+          "warmup": null,
+          "slots": [
+            { "id": "ub-dip", "exerciseId": "assisted-dip", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "ub-pullup", "exerciseId": "assisted-pull-up", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "ub-row", "exerciseId": "chest-supported-row", "sets": 3, "repsMin": 8, "repsMax": 12, "superset": "ss-ub-row", "timeShortGroup": null },
+            { "id": "ub-pushup", "exerciseId": "push-up", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": "ss-ub-row", "timeShortGroup": null },
+            { "id": "ub-ohp", "exerciseId": "db-ohp", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": "db-ohp" },
+            { "id": "ub-lateral", "exerciseId": "lateral-raise", "sets": 3, "repsMin": 12, "repsMax": 20, "superset": "ss-ub-shoulder", "timeShortGroup": "shoulder-pair" },
+            { "id": "ub-rear", "exerciseId": "rear-delt-fly", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": "ss-ub-shoulder", "timeShortGroup": "shoulder-pair" },
+            { "id": "ub-hammer", "exerciseId": "hammer-curl", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-ub-arms", "timeShortGroup": "hammer-curl" },
+            { "id": "ub-tri", "exerciseId": "oh-cable-triceps", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-ub-arms", "timeShortGroup": null },
+            { "id": "ub-hang", "exerciseId": "active-hang", "sets": 2, "repsMin": 20, "repsMax": 30, "superset": null, "timeShortGroup": null }
+          ]
+        },
+        {
+          "id": "lower-b",
+          "name": "Lower B",
+          "dayName": "Fri",
+          "weekday": 5,
+          "warmup": "single-leg balance 2-3 min",
+          "slots": [
+            { "id": "lb-press", "exerciseId": "leg-press", "sets": 4, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "lb-split", "exerciseId": "supported-split-squat", "sets": 3, "repsMin": 8, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "lb-curl", "exerciseId": "lying-leg-curl", "sets": 3, "repsMin": 10, "repsMax": 15, "superset": "ss-lb-calf", "timeShortGroup": null },
+            { "id": "lb-calf", "exerciseId": "seated-calf-raise", "sets": 3, "repsMin": 12, "repsMax": 20, "superset": "ss-lb-calf", "timeShortGroup": null },
+            { "id": "lb-knee", "exerciseId": "hanging-knee-raise", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": null, "timeShortGroup": null }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "full-body-3",
+      "name": "Full Body 3 วัน (สำรอง)",
+      "plannedSessions": 3,
+      "timeShortCutOrder": ["hammer-curl", "shoulder-pair", "db-ohp"],
+      "sessions": [
+        {
+          "id": "fb-1",
+          "name": "FB1",
+          "dayName": "Mon",
+          "weekday": 1,
+          "warmup": "single-leg balance 2-3 min",
+          "slots": [
+            { "id": "fb1-pullup", "exerciseId": "assisted-pull-up", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb1-bench", "exerciseId": "db-bench-press", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb1-squat", "exerciseId": "hack-back-squat", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb1-row", "exerciseId": "cable-row", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": "ss-fb1-row", "timeShortGroup": null },
+            { "id": "fb1-pushup", "exerciseId": "push-up", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": "ss-fb1-row", "timeShortGroup": null },
+            { "id": "fb1-curl", "exerciseId": "seated-leg-curl", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-fb1-calf", "timeShortGroup": null },
+            { "id": "fb1-calf", "exerciseId": "standing-calf-raise", "sets": 2, "repsMin": 12, "repsMax": 15, "superset": "ss-fb1-calf", "timeShortGroup": null },
+            { "id": "fb1-lateral", "exerciseId": "lateral-raise", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": null, "timeShortGroup": "shoulder-pair" }
+          ]
+        },
+        {
+          "id": "fb-2",
+          "name": "FB2",
+          "dayName": "Wed",
+          "weekday": 3,
+          "warmup": "single-leg balance 2-3 min",
+          "slots": [
+            { "id": "fb2-dip", "exerciseId": "assisted-dip", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb2-row", "exerciseId": "chest-supported-row", "sets": 3, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "fb2-rdl", "exerciseId": "rdl", "sets": 3, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "fb2-press", "exerciseId": "leg-press", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": null, "timeShortGroup": null },
+            { "id": "fb2-ohp", "exerciseId": "db-ohp", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": "ss-fb2-shoulder", "timeShortGroup": "db-ohp" },
+            { "id": "fb2-face", "exerciseId": "face-pull", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": "ss-fb2-shoulder", "timeShortGroup": "shoulder-pair" },
+            { "id": "fb2-bug", "exerciseId": "dead-bug", "sets": 2, "repsMin": 10, "repsMax": 10, "superset": null, "timeShortGroup": null }
+          ]
+        },
+        {
+          "id": "fb-3",
+          "name": "FB3",
+          "dayName": "Fri",
+          "weekday": 5,
+          "warmup": "single-leg balance 2-3 min",
+          "slots": [
+            { "id": "fb3-pullup", "exerciseId": "assisted-pull-up", "sets": 3, "repsMin": 6, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb3-dip", "exerciseId": "assisted-dip", "sets": 2, "repsMin": 8, "repsMax": 12, "superset": "ss-fb3-press", "timeShortGroup": null },
+            { "id": "fb3-pushup", "exerciseId": "push-up", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": "ss-fb3-press", "timeShortGroup": null },
+            { "id": "fb3-split", "exerciseId": "supported-split-squat", "sets": 3, "repsMin": 8, "repsMax": 10, "superset": null, "timeShortGroup": null },
+            { "id": "fb3-curl", "exerciseId": "lying-leg-curl", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-fb3-calf", "timeShortGroup": null },
+            { "id": "fb3-calf", "exerciseId": "seated-calf-raise", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": "ss-fb3-calf", "timeShortGroup": null },
+            { "id": "fb3-lateral", "exerciseId": "lateral-raise", "sets": 2, "repsMin": 12, "repsMax": 20, "superset": "ss-fb3-arm", "timeShortGroup": "shoulder-pair" },
+            { "id": "fb3-hammer", "exerciseId": "hammer-curl", "sets": 2, "repsMin": 10, "repsMax": 15, "superset": "ss-fb3-arm", "timeShortGroup": "hammer-curl" },
+            { "id": "fb3-knee", "exerciseId": "hanging-knee-raise", "sets": 2, "repsMin": 8, "repsMax": 15, "superset": null, "timeShortGroup": null }
+          ]
+        }
+      ]
+    }
+  ]
+}
