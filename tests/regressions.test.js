@@ -66,8 +66,8 @@ test('a backup with a set missing its session id is rejected in Thai and does no
     }],
   });
   assert.throws(() => parseBackup(JSON.stringify(bad)), (error) => {
-    assert.match(error.message, /ไม่ได้นำเข้า|ข้อมูลเดิมยังอยู่/);
-    assert.match(error.message, /เซต|เซสชัน/);
+    assert.match(error.message, /Not imported|still here/);
+    assert.match(error.message, /set|Session/);
     return true;
   });
 

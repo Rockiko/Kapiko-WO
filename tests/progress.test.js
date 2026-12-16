@@ -192,12 +192,12 @@ test('nutrition CSV columns and an old backup still restore', () => {
     assignments: [],
     sessions: old.sessions,
     body: old.body,
-    foods: [{ id: 'f1', name: 'ข้าว' }],
+    foods: [{ id: 'f1', name: 'rice' }],
     foodEntries: [],
     days: [],
     nutritionVersions: old.nutritionVersions,
   }, '2026-12-22T00:00:00.000Z'));
-  assert.equal(round.foods[0].name, 'ข้าว');
+  assert.equal(round.foods[0].name, 'rice');
   assert.equal(migrateBackup({ settings: { startDate: '2026-12-14', muscleLow: 10 }, programmeVersions: [], sessions: [], body: [] }).settings.muscleLow, 10);
 });
 

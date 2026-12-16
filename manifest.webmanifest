@@ -1,13 +1,13 @@
 {
   "name": "Daizuke Gym",
   "short_name": "Daizuke",
-  "description": "สมุดฝึกเวทของ Daizuke",
+  "description": "Daizuke's workout log",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#10140f",
   "theme_color": "#10140f",
-  "lang": "th",
+  "lang": "en",
   "icons": [
     {
       "src": "icons/icon-192.png",

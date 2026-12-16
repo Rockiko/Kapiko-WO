@@ -21,7 +21,7 @@ test('the bodyweight signal appears only after every set hits the top, and not i
     sets: 2,
     repsMin: 8,
     repsMax: 15,
-    progressionHints: ['ยกเท้าให้สูงขึ้น', 'ลงช้าลง 3 วินาที', 'ถือหรือใส่น้ำหนักเพิ่ม'],
+    progressionHints: ['Raise the feet', '3-second lower', 'Hold or wear extra weight'],
   };
   const hit = perf([{ reps: 15 }, { reps: 15 }], { repsMax: 15, prescribedSets: 2 });
   const week3 = nextTarget({ exercise: push, history: [hit], week: 3, rampInWeeks: 2, defaults });
@@ -73,7 +73,7 @@ test('Active Hang stores a +5 second target only after the current ceiling is co
   const draft = buildSessionDraft({
     id: 'log-1',
     date: '2026-12-28',
-    plan: { id: 'p', name: 'แผน', timeShortCutOrder: [] },
+    plan: { id: 'p', name: 'Plan', timeShortCutOrder: [] },
     version,
     sessionDef: { id: 'upper-a', name: 'Upper A', dayName: 'Mon', slots: [{ id: 'hang', exerciseId: 'active-hang', sets: 2, repsMin: 20, repsMax: 30 }] },
     week: 3,
@@ -99,8 +99,8 @@ test('Active Hang stores a +5 second target only after the current ceiling is co
 });
 
 test('dumbbell weight is labelled per side and the 2 kg step leaves a custom step alone', () => {
-  assert.equal(loadUnit('dumbbell'), 'กก./ข้าง');
-  assert.equal(loadUnit('barbell'), 'กก.');
+  assert.equal(loadUnit('dumbbell'), 'kg/side');
+  assert.equal(loadUnit('barbell'), 'kg');
   assert.equal(loadStepFor({ equipment: 'dumbbell', loadStepKg: null }, defaults), 2);
   assert.equal(loadStepFor({ equipment: 'barbell', loadStepKg: null }, defaults), 2.5);
   assert.equal(loadStepFor({ equipment: 'dumbbell', loadStepKg: 1 }, defaults), 1);

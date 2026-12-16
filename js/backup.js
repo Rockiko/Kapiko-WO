@@ -59,154 +59,154 @@ function isIsoDate(value) {
 /** Problems found in a backup. Empty means the file can replace stored data. */
 export function validateRestoredData(data) {
   const problems = [];
-  if (!data || typeof data !== 'object') return ['ไฟล์ว่าง'];
-  if (!data.settings || !isIsoDate(data.settings.startDate)) problems.push('ไม่มีวันเริ่มโปรแกรมที่ถูกต้อง');
+  if (!data || typeof data !== 'object') return ['The file is empty'];
+  if (!data.settings || !isIsoDate(data.settings.startDate)) problems.push('Missing a valid programme start date');
   if (data.formatVersion != null && data.formatVersion !== 1 && data.formatVersion !== 2) {
-    problems.push(`รุ่นไฟล์ ${data.formatVersion} ยังไม่รองรับ`);
+    problems.push(`File version ${data.formatVersion} is not supported`);
   }
-  if (!Array.isArray(data.sessions)) problems.push('ไม่มีรายการเซสชัน');
+  if (!Array.isArray(data.sessions)) problems.push('Missing the session list');
   const seen = new Set();
   (data.sessions || []).forEach((session, index) => {
-    const label = `เซสชันลำดับที่ ${index + 1}`;
+    const label = `Session ${index + 1}`;
     if (!session || typeof session !== 'object') {
-      problems.push(`${label} ไม่ใช่ข้อมูล`);
+      problems.push(`${label} is not an object`);
       return;
     }
-    if (typeof session.id !== 'string' || !session.id) problems.push(`${label} ไม่มีรหัส`);
-    else if (seen.has(session.id)) problems.push(`รหัสเซสชัน ${session.id} ซ้ำ`);
+    if (typeof session.id !== 'string' || !session.id) problems.push(`${label} has no id`);
+    else if (seen.has(session.id)) problems.push(`Session id ${session.id} is duplicated`);
     else seen.add(session.id);
-    if (!isIsoDate(session.date)) problems.push(`${label} ไม่มีวันที่ที่ถูกต้อง`);
+    if (!isIsoDate(session.date)) problems.push(`${label} has no valid date`);
     if (!Array.isArray(session.exercises)) {
-      problems.push(`${session.id || label} ไม่มีรายการท่า`);
+      problems.push(`${session.id || label} has no exercise list`);
       return;
     }
     session.exercises.forEach((exercise, exerciseIndex) => {
       if (!exercise || typeof exercise.exerciseId !== 'string' || !exercise.exerciseId) {
-        problems.push(`ท่าที่ ${exerciseIndex + 1} ใน ${session.id || label} ไม่มีรหัสท่า`);
+        problems.push(`Exercise ${exerciseIndex + 1} in ${session.id || label} has no exercise id`);
       }
       if (!Array.isArray(exercise?.sets)) {
-        problems.push(`ท่าที่ ${exerciseIndex + 1} ใน ${session.id || label} ไม่มีเซต`);
+        problems.push(`Exercise ${exerciseIndex + 1} in ${session.id || label} has no sets`);
         return;
       }
       exercise.sets.forEach((set, setIndex) => {
-        const setLabel = `เซตที่ ${set?.setNo || setIndex + 1}`;
+        const setLabel = `Set ${set?.setNo || setIndex + 1}`;
         if (!set || typeof set !== 'object') {
-          problems.push(`${setLabel} ใน ${session.id || label} ไม่ใช่ข้อมูล`);
+          problems.push(`${setLabel} in ${session.id || label} is not an object`);
           return;
         }
         if (!Number.isFinite(Number(set.setNo)) || Number(set.setNo) <= 0) {
-          problems.push(`${setLabel} ใน ${session.id || label} ไม่มีเลขเซต`);
+          problems.push(`${setLabel} in ${session.id || label} has no set number`);
         }
         if (!session.id || set.sessionId === '' || set.sessionId == null && Object.prototype.hasOwnProperty.call(set, 'sessionId') || (set.sessionId && set.sessionId !== session.id)) {
-          problems.push(`${setLabel} ไม่มีรหัสเซสชันที่ตรงกัน`);
+          problems.push(`${setLabel} does not match its session id`);
         }
       });
     });
   });
   (data.body || []).forEach((entry, index) => {
-    if (!entry || !isIsoDate(entry.date)) problems.push(`ร่างกายลำดับที่ ${index + 1} ไม่มีวันที่`);
+    if (!entry || !isIsoDate(entry.date)) problems.push(`Body entry ${index + 1} has no date`);
   });
   const foodIds = new Set((data.foods || []).map((food) => food?.id).filter(Boolean));
   (data.foods || []).forEach((food, index) => {
-    if (!food?.id) problems.push(`อาหารลำดับที่ ${index + 1} ไม่มีรหัส`);
+    if (!food?.id) problems.push(`Food ${index + 1} has no id`);
   });
   (data.foodEntries || []).forEach((entry, index) => {
-    if (!entry?.id) problems.push(`มื้อลำดับที่ ${index + 1} ไม่มีรหัส`);
-    if (!entry || !isIsoDate(entry.date)) problems.push(`มื้อลำดับที่ ${index + 1} ไม่มีวันที่`);
-    if (entry?.foodId && !foodIds.has(entry.foodId)) problems.push(`มื้อ ${entry.id || index + 1} อ้างอาหารที่ไม่มีในไฟล์`);
+    if (!entry?.id) problems.push(`Meal ${index + 1} has no id`);
+    if (!entry || !isIsoDate(entry.date)) problems.push(`Meal ${index + 1} has no date`);
+    if (entry?.foodId && !foodIds.has(entry.foodId)) problems.push(`Meal ${entry.id || index + 1} points at a food that is not in the file`);
   });
   (data.days || []).forEach((day, index) => {
-    if (!day || !isIsoDate(day.date)) problems.push(`ชนิดวันลำดับที่ ${index + 1} ไม่มีวันที่`);
+    if (!day || !isIsoDate(day.date)) problems.push(`Day type ${index + 1} has no date`);
     if (day && day.dayType && day.dayType !== 'training' && day.dayType !== 'rest') {
-      problems.push(`ชนิดวัน ${day.date || index + 1} ไม่ถูกต้อง`);
+      problems.push(`Day type ${day.date || index + 1} is not valid`);
     }
   });
   const numberField = (value, label) => {
     if (value == null || value === '') return;
     const number = Number(value);
-    if (!Number.isFinite(number)) problems.push(`${label} ไม่ใช่ตัวเลข`);
-    else if (number < 0) problems.push(`${label} ติดลบไม่ได้`);
+    if (!Number.isFinite(number)) problems.push(`${label} is not a number`);
+    else if (number < 0) problems.push(`${label} cannot be negative`);
   };
   (data.sessions || []).forEach((session) => {
     (session?.exercises || []).forEach((exercise) => {
       (exercise?.sets || []).forEach((set) => {
-        const where = `เซสชัน ${session?.id || '?'} เซต ${set?.setNo || '?'}`;
-        numberField(set?.loadKg, `${where} ฟิลด์ loadKg`);
-        numberField(set?.assistKg, `${where} ฟิลด์ assistKg`);
-        numberField(set?.seconds, `${where} ฟิลด์ seconds`);
+        const where = `Session ${session?.id || '?'} set ${set?.setNo || '?'}`;
+        numberField(set?.loadKg, `${where} field loadKg`);
+        numberField(set?.assistKg, `${where} field assistKg`);
+        numberField(set?.seconds, `${where} field seconds`);
         if (set?.reps != null && set.reps !== '') {
           const reps = Number(set.reps);
-          if (!Number.isInteger(reps)) problems.push(`${where} ฟิลด์ reps ต้องเป็นจำนวนเต็ม`);
-          else if (reps < 0) problems.push(`${where} ฟิลด์ reps ติดลบไม่ได้`);
+          if (!Number.isInteger(reps)) problems.push(`${where} field reps must be a whole number`);
+          else if (reps < 0) problems.push(`${where} field reps cannot be negative`);
         }
       });
     });
   });
   (data.body || []).forEach((entry, index) => {
     ['bodyWeightKg', 'waistCm', 'chestCm', 'armCm', 'thighCm'].forEach((field) => {
-      numberField(entry?.[field], `ร่างกายลำดับที่ ${index + 1} ฟิลด์ ${field}`);
+      numberField(entry?.[field], `Body entry ${index + 1} field ${field}`);
     });
   });
   (data.foodEntries || []).forEach((entry, index) => {
     ['kcal', 'proteinG', 'carbsG', 'fatG', 'fibreG'].forEach((field) => {
-      numberField(entry?.[field], `มื้อลำดับที่ ${index + 1} ฟิลด์ ${field}`);
+      numberField(entry?.[field], `Meal ${index + 1} field ${field}`);
     });
   });
   if (data.settings) {
-    numberField(data.settings.loadStepKg, 'ตั้งค่า loadStepKg');
-    numberField(data.settings.assistStepKg, 'ตั้งค่า assistStepKg');
-    numberField(data.settings.restSeconds, 'ตั้งค่า restSeconds');
+    numberField(data.settings.loadStepKg, 'Setting loadStepKg');
+    numberField(data.settings.assistStepKg, 'Setting assistStepKg');
+    numberField(data.settings.restSeconds, 'Setting restSeconds');
   }
   const planIds = new Set();
   const versionIds = new Set();
   (data.versions || []).forEach((version, index) => {
     if (!version || typeof version.id !== 'string' || !version.id) {
-      problems.push(`โปรแกรมเวอร์ชันลำดับที่ ${index + 1} ไม่มีรหัส`);
+      problems.push(`Programme version ${index + 1} has no id`);
       return;
     }
-    if (versionIds.has(version.id)) problems.push(`รหัสโปรแกรม ${version.id} ซ้ำ`);
+    if (versionIds.has(version.id)) problems.push(`Programme id ${version.id} is duplicated`);
     versionIds.add(version.id);
     if (version.plans != null && !Array.isArray(version.plans)) {
-      problems.push(`โปรแกรม ${version.id} ฟิลด์ plans ต้องเป็นรายการ`);
+      problems.push(`Programme ${version.id} field plans must be a list`);
       return;
     }
     (version.plans || []).forEach((plan, planIndex) => {
       if (!plan || typeof plan.id !== 'string' || !plan.id) {
-        problems.push(`แผนลำดับที่ ${planIndex + 1} ใน ${version.id} ไม่มีรหัส`);
+        problems.push(`Plan ${planIndex + 1} in ${version.id} has no id`);
         return;
       }
       planIds.add(plan.id);
       if (plan.sessions != null && !Array.isArray(plan.sessions)) {
-        problems.push(`แผน ${plan.id} ฟิลด์ sessions ต้องเป็นรายการ`);
+        problems.push(`Plan ${plan.id} field sessions must be a list`);
       }
     });
     if (version.exerciseLibrary != null && !Array.isArray(version.exerciseLibrary)) {
-      problems.push(`โปรแกรม ${version.id} ฟิลด์ exerciseLibrary ต้องเป็นรายการ`);
+      problems.push(`Programme ${version.id} field exerciseLibrary must be a list`);
     }
   });
   (data.assignments || []).forEach((assignment, index) => {
     if (!assignment?.planId || !planIds.has(assignment.planId)) {
-      problems.push(`การสลับแผนลำดับที่ ${index + 1} ชี้ไปแผนที่ไม่มีในไฟล์`);
+      problems.push(`Plan switch ${index + 1} points at a plan that is not in the file`);
     }
   });
   const nutritionIds = new Set();
   (data.nutritionVersions || []).forEach((version, index) => {
     if (version?.id) {
-      if (nutritionIds.has(version.id)) problems.push(`รหัสเป้าอาหาร ${version.id} ซ้ำ`);
+      if (nutritionIds.has(version.id)) problems.push(`Food target id ${version.id} is duplicated`);
       nutritionIds.add(version.id);
     }
-    problems.push(...validateNutritionVersion(version, `เป้าอาหารลำดับที่ ${index + 1}`).map((item) => item));
+    problems.push(...validateNutritionVersion(version, `Food target ${index + 1}`).map((item) => item));
   });
   const foodSeen = new Set();
   (data.foods || []).forEach((food) => {
     if (!food?.id) return;
-    if (foodSeen.has(food.id)) problems.push(`รหัสอาหาร ${food.id} ซ้ำ`);
+    if (foodSeen.has(food.id)) problems.push(`Food id ${food.id} is duplicated`);
     foodSeen.add(food.id);
   });
   const entrySeen = new Set();
   (data.foodEntries || []).forEach((entry) => {
     if (!entry?.id) return;
-    if (entrySeen.has(entry.id)) problems.push(`รหัสมื้อ ${entry.id} ซ้ำ`);
+    if (entrySeen.has(entry.id)) problems.push(`Meal id ${entry.id} is duplicated`);
     entrySeen.add(entry.id);
   });
   return problems;
@@ -222,7 +222,7 @@ export function summarizeBackup(data) {
 }
 
 export function formatRestoreError(problems) {
-  return `ไม่ได้นำเข้า เพราะไฟล์มีจุดผิดพลาด ข้อมูลเดิมยังอยู่\n${problems.map((item) => `- ${item}`).join('\n')}`;
+  return `Not imported. The file has problems and your data is still here.\n${problems.map((item) => `- ${item}`).join('\n')}`;
 }
 
 export function parseBackup(text) {
@@ -230,24 +230,24 @@ export function parseBackup(text) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('ไฟล์ไม่ใช่ JSON');
+    throw new Error('The file is not JSON');
   }
   if (!data || data.format !== BACKUP_FORMAT) {
-    throw new Error('ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ Daizuke Gym');
+    throw new Error('This file is not a Daizuke Gym backup');
   }
   if (data.formatVersion !== 1 && data.formatVersion !== 2) {
-    throw new Error(formatRestoreError(['รุ่นไฟล์ไม่รองรับ']));
+    throw new Error(formatRestoreError(['File version is not supported']));
   }
   const arrayProblems = [];
   ['programmeVersions', 'sessions', 'body'].forEach((key) => {
-    if (!Array.isArray(data[key])) arrayProblems.push(`ฟิลด์ ${key} ต้องเป็นรายการ`);
+    if (!Array.isArray(data[key])) arrayProblems.push(`Field ${key} must be a list`);
   });
   ['planAssignments', 'foods', 'foodEntries', 'days', 'nutritionVersions'].forEach((key) => {
-    if (data[key] != null && !Array.isArray(data[key])) arrayProblems.push(`ฟิลด์ ${key} ต้องเป็นรายการ`);
+    if (data[key] != null && !Array.isArray(data[key])) arrayProblems.push(`Field ${key} must be a list`);
   });
   if (arrayProblems.length) throw new Error(formatRestoreError(arrayProblems));
   if (!data.settings || !data.settings.startDate) {
-    throw new Error('ไฟล์สำรองไม่มีค่าตั้งต้น');
+    throw new Error('The backup has no settings');
   }
   const restored = migrateBackup(data);
   const problems = validateRestoredData(restored);

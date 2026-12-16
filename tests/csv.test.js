@@ -9,7 +9,7 @@ test('training and body CSV columns, ISO dates, and a UTF-8 BOM', () => {
     programmeWeek: 3,
     dayName: 'Mon',
     sessionName: 'Upper A',
-    planName: 'Upper/Lower 4 วัน',
+    planName: 'Upper/Lower 4 days',
     updatedAt: '2026-12-28T09:00:00.000Z',
     exercises: [
       {
@@ -42,7 +42,7 @@ test('training and body CSV columns, ISO dates, and a UTF-8 BOM', () => {
   const lines = text.trim().split('\n');
   assert.equal(lines[0], TRAINING_COLUMNS.join(','));
   assert.equal(lines.length, 4);
-  assert.match(lines[1], /^2026-12-28,3,Mon Upper A,Assisted Pull-up,,1,,35,6,,Upper\/Lower 4 วัน,,,,$/);
+  assert.match(lines[1], /^2026-12-28,3,Mon Upper A,Assisted Pull-up,,1,,35,6,,Upper\/Lower 4 days,,,,$/);
   assert.match(lines[2], /Push-up,Feet-elevated,1,,,12,,/);
   assert.match(lines[3], /Active Hang,,1,,,,25,/);
   assert.equal(text.includes('skip'), false);

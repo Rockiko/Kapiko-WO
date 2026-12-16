@@ -1,6 +1,6 @@
 # Daizuke Gym
 
-A personal workout log for one person. Thai labels, English exercise names. It is a static site: no server, no account, no paid API. After the first load it works offline, and every log stays in IndexedDB on the phone.
+A personal workout log for one person. The app is English only. It is a static site: no server, no account, no paid API. After the first load it works offline, and every log stays in IndexedDB on the phone.
 
 The programme starts Monday 14 Dec 2026. Weeks 1–2 (14–27 Dec) are a ramp-in. From week 3 (28 Dec) the full set counts and double progression apply.
 
@@ -35,11 +35,11 @@ The app also calls `navigator.storage.persist()` so the browser is asked to keep
 
 ## Back up and restore
 
-Settings → **ส่งออก JSON** downloads one file with sessions, body entries, settings, programme versions, and which plan is active. That is the full backup. A reminder appears on Today if the last JSON export is more than 7 days old, or if you have never exported.
+Settings → **Export JSON** downloads one file with sessions, body entries, settings, programme versions, and which plan is active. That is the full backup. A reminder appears on Today if the last JSON export is more than 7 days old, or if you have never exported.
 
-**นำเข้า / กู้คืน JSON** shows a preview (sessions, body days, food entries, backup date) and then replaces everything on this device with that file. Before that replace, the app downloads the current data. That downloaded file is the safe copy. Settings also keeps the latest pre-import snapshot on the phone, and **ย้อนกลับไปก่อนนำเข้า** puts it back. Export records `exported_at`.
+**Import / restore JSON** shows a preview (sessions, body days, food entries, backup date) and then replaces everything on this device with that file. Before that replace, the app downloads the current data. That downloaded file is the safe copy. Settings also keeps the latest pre-import snapshot on the phone, and **Undo last import** puts it back. Export records `exported_at`.
 
-A session finishes itself when every visible planned set is confirmed. **จบการฝึก** still finishes it by hand. **ทำต่อ** reopens a finished session. Editing a set inside a finished session does not reopen it. Older logs that never stored `finished` count as finished when at least half the planned sets are logged. `finished: false` means the user chose ทำต่อ.
+A session finishes itself when every visible planned set is confirmed. **Finish workout** still finishes it by hand. **Resume** reopens a finished session. Editing a set inside a finished session does not reopen it. Older logs that never stored `finished` count as finished when at least half the planned sets are logged. `finished: false` means the user chose Resume.
 
 Two CSV files are for Excel (UTF-8 with BOM, ISO dates):
 
@@ -49,18 +49,18 @@ Two CSV files are for Excel (UTF-8 with BOM, ISO dates):
 
 Food targets start 21 Dec 2026 (training 2300 kcal, rest 2100 kcal, protein 170 g and on target from 160 g). They are editable in Settings with an effective date. Barcode lookup uses the free Open Food Facts API and falls back to typing when offline or when the camera cannot scan.
 
-## ซิงก์ไป Google Sheet ส่วนตัว
+## Sync to your own Google Sheet
 
-ทางเลือกนี้ส่งสำเนาจากโทรศัพท์ขึ้น Google Sheet ของคุณเองผ่าน Apps Script ฟรี ไม่มีบัญชีคลาวด์ ไม่มีค่าใช้จ่าย และไม่ดึงข้อมูลกลับ ไฟล์ JSON ยังเป็นทางกู้คืนหลัก โทเคนไม่ถูกใส่ในไฟล์สำรอง
+This sends a copy from the phone to a Google Sheet you own, through a free Apps Script. There is no cloud account, no charge, and nothing is pulled back. The JSON file is still the restore copy. The token is not written into the backup.
 
-1. สร้าง Google Sheet ใหม่ด้วยบัญชีส่วนตัว
-2. เปิด Extensions → Apps Script แล้ววางโค้ดทั้งไฟล์ `apps-script/Code.gs`
-3. ตั้งโทเคนสุ่มใน Script properties ชื่อ `DAIZUKE_TOKEN` (หรือใส่ใน `SYNC_TOKEN` ด้านบนของไฟล์)
-4. Deploy → New deployment → Web app, Execute as **Me**, Who has access **Anyone**
-5. นำลิงก์ที่ลงท้ายด้วย `/exec` และโทเคนไปใส่ในแอปที่ ตั้งค่า → ซิงก์ Google Sheets
-6. กดทดสอบการเชื่อมต่อ แล้วกดส่งข้อมูลทั้งหมดครั้งแรก
+1. Create a new Google Sheet in your own account.
+2. Extensions → Apps Script, then paste all of `apps-script/Code.gs`.
+3. Set a random token in Script properties named `DAIZUKE_TOKEN` (or in `SYNC_TOKEN` at the top of the file).
+4. Deploy → New deployment → Web app, Execute as **Me**, Who has access **Anyone**.
+5. Paste the URL that ends in `/exec` and the token in the app at Settings → Google Sheets sync.
+6. Press **Test connection**, then **Upload everything** once.
 
-การลบบนเครื่องจะลบแถวในชีต ไม่ได้ทำเครื่องหมายค้างไว้ การส่งชุดเดิมซ้ำจะแก้แถวเดิม ไม่สร้างแถวซ้ำ เก็บลิงก์กับโทเคนไว้คนเดียว
+Deleting a row on the phone deletes that row in the sheet. Sending the same set again updates the old row instead of adding a duplicate. Keep the URL and token to yourself. After an app update that changes labels, press **Upload everything** once so old sheet rows are rewritten in English.
 
 `session` is the programme day plus the workout name, for example `Mon Upper A`. `variant` is the push-up variant or the Hack/Back Squat choice, and is blank otherwise. Paste the training file beside the spreadsheet’s Training Log tab; the column names are English and stable.
 
@@ -68,7 +68,7 @@ CSV export does not clear the backup reminder. The reminder follows the JSON fil
 
 ## Edit the programme in the app
 
-Settings → **แก้ไขโปรแกรม**.
+Settings → **Edit programme**.
 
 - Switch the active plan for **this week only** or **from now on**. Weekly “sessions done / planned” uses that plan’s planned count (4 or 3).
 - Add, remove, and reorder sessions and exercises.
@@ -76,9 +76,9 @@ Settings → **แก้ไขโปรแกรม**.
 - Change sets, the rep range, the load step, the assistance step, superset grouping, and the time-short cut order.
 - Saving writes a new programme version with an effective date. A session keeps the prescription from the version that was in effect that day.
 
-The spare plan **Full Body 3 วัน (สำรอง)** is Mon/Wed/Fri (FB1, FB2, FB3), planned count 3. It reuses the same exercise ids as Upper/Lower, so history carries over. Every day starts with the single-leg balance warm-up. Time-short hides Hammer Curl, then the shoulder pair, then DB OHP. Pull-up, Dip, Push-up, and Row stay.
+The spare plan **Full Body 3 days (backup)** is Mon/Wed/Fri (FB1, FB2, FB3), planned count 3. It reuses the same exercise ids as Upper/Lower, so history carries over. Every day starts with the single-leg balance warm-up. Time-short hides Hammer Curl, then the shoulder pair, then DB OHP. Pull-up, Dip, Push-up, and Row stay.
 
-`programme.json` is only the seed for a brand-new install. Editing that file does not change a phone that already has data. Settings → **โหลดโปรแกรมตั้งต้นเป็นเวอร์ชันใหม่** copies the file in as a new version and leaves history in place. A new version applies from its effective date forward.
+`programme.json` is only the seed for a brand-new install. Editing that file does not change a phone that already has data. Settings → **Load the starter programme as a new version** copies the file in as a new version and leaves history in place. A new version applies from its effective date forward.
 
 ### Shape of `programme.json`
 
@@ -90,7 +90,7 @@ The spare plan **Full Body 3 วัน (สำรอง)** is Mon/Wed/Fri (FB1, 
 
 Lateral Raise is seeded with a 1 kg load step. Assisted Pull-up and Assisted Dip record assistance (lower is better). Dead Bug, Hanging Knee Raise, and Push-up record reps. Active Hang records seconds. Supported Split Squat stores one rep number, the weaker leg.
 
-Primary muscles: `chest` อก, `back` หลัง, `quads` ต้นขาหน้า, `hamstrings` ต้นขาหลัง, `shoulders` ไหล่, `side-delt` ไหล่ด้านข้าง, `rear-delt` ไหล่ด้านหลัง, `biceps` ไบเซป, `triceps` ไตรเซป, `calves` น่อง, `core` แกนกลาง, `grip` แรงกำ. Each confirmed set counts once, for that exercise’s primary muscle.
+Primary muscles: `chest`, `back`, `quads`, `hamstrings`, `shoulders`, `side-delt`, `rear-delt`, `biceps`, `triceps`, `calves`, `glutes`, `core`, `grip`. Each confirmed set counts once, for that exercise’s primary muscle.
 
 During ramp-in, a prescription of 3 or more sets drops by one (4 → 3, 3 → 2). Two sets stay two. The card shows `stop every set with 2-3 reps in reserve`.
 

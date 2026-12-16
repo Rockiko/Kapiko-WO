@@ -51,17 +51,18 @@ export function programmeWeekEnd(iso, startDate) {
   return addDays(programmeWeekStart(iso, startDate), 6);
 }
 
-export const TH_WEEKDAYS = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+export const EN_WEEKDAYS_FULL = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const EN_WEEKDAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+export const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** Kept name: callers still say formatThai. Output is English, e.g. 16 Dec 2026. */
 export function formatThai(iso) {
   const [y, m, d] = iso.split('-').map(Number);
-  return `${d} ${TH_MONTHS[m - 1]} ${y}`;
+  return `${d} ${EN_MONTHS[m - 1]} ${y}`;
 }
 
 export function weekdayTh(iso) {
-  return TH_WEEKDAYS[weekdayMon1(iso)];
+  return EN_WEEKDAYS_FULL[weekdayMon1(iso)];
 }
 
 export function weekdayEn(iso) {

@@ -39,7 +39,7 @@
       "equipment": "bodyweight",
       "primaryMuscle": "chest",
       "secondaryMuscle": "triceps",
-      "progressionHints": ["ยกเท้าให้สูงขึ้น", "ลงช้าลง 3 วินาที", "ถือหรือใส่น้ำหนักเพิ่ม"],
+      "progressionHints": ["Raise the feet", "3-second lower", "Hold or wear extra weight"],
       "variants": [
         { "id": "feet-elevated", "name": "Feet-elevated" },
         { "id": "3-sec-eccentric", "name": "3-sec eccentric" }
@@ -89,7 +89,7 @@
     },
     {
       "id": "rdl",
-      "name": "RDL",
+      "name": "Romanian Deadlift",
       "tracking": "load",
       "equipment": "barbell",
       "primaryMuscle": "hamstrings",
@@ -113,8 +113,8 @@
       "tracking": "reps",
       "equipment": "bodyweight",
       "primaryMuscle": "core",
-      "coachNote": "จำนวนต่อข้าง",
-      "progressionHints": ["ลงช้าลง", "ถือดัมเบลหรือแผ่นน้ำหนักเบาๆ"]
+      "coachNote": "Reps per side",
+      "progressionHints": ["Lower more slowly", "Hold a light dumbbell or plate"]
     },
     {
       "id": "chest-supported-row",
@@ -172,7 +172,7 @@
       "loadStepKg": 2,
       "primaryMuscle": "quads",
       "secondaryMuscle": "glutes",
-      "coachNote": "เรปของขาที่อ่อนกว่า"
+      "coachNote": "Reps on the weaker leg"
     },
     {
       "id": "lying-leg-curl",
@@ -192,13 +192,13 @@
       "tracking": "reps",
       "equipment": "bodyweight",
       "primaryMuscle": "core",
-      "progressionHints": ["ลงช้าลง", "ยกเข่าสูงขึ้นหรือเหยียดขามากขึ้น"]
+      "progressionHints": ["Lower more slowly", "Lift the knees higher or straighten the legs more"]
     }
   ],
   "plans": [
     {
       "id": "upper-lower-4",
-      "name": "Upper/Lower 4 วัน",
+      "name": "Upper/Lower 4 days",
       "plannedSessions": 4,
       "timeShortCutOrder": ["hammer-curl", "shoulder-pair", "db-ohp"],
       "sessions": [
@@ -270,7 +270,7 @@
     },
     {
       "id": "full-body-3",
-      "name": "Full Body 3 วัน (สำรอง)",
+      "name": "Full Body 3 days (backup)",
       "plannedSessions": 3,
       "timeShortCutOrder": ["hammer-curl", "shoulder-pair", "db-ohp"],
       "sessions": [

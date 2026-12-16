@@ -35,18 +35,18 @@ test('an offline set stays pending until the sheet accepts it', async ({ page, c
   await pull.locator('[data-action="confirm-set"]').first().click();
   await expect(pull.locator('.set.is-done')).toHaveCount(1);
   await page.getByTestId('nav-settings').click();
-  await expect(page.getByTestId('sync-pending')).toHaveText('ค้างส่ง 1 รายการ');
+  await expect(page.getByTestId('sync-pending')).toHaveText('1 waiting');
   await page.getByTestId('sync-panel').scrollIntoViewIfNeeded();
   await page.getByTestId('sync-panel').screenshot({ path: '/opt/cursor/artifacts/sync-settings.png' });
 
   await context.setOffline(false);
-  await expect(page.getByTestId('sync-pending')).toHaveText('ค้างส่ง 0 รายการ');
+  await expect(page.getByTestId('sync-pending')).toHaveText('0 waiting');
 
   failed = true;
   await page.getByTestId('nav-today').click();
   await pull.locator('[data-action="confirm-set"]').first().click();
   await page.getByTestId('nav-settings').click();
   await page.getByTestId('sync-now').click();
-  await expect(page.getByTestId('sync-pending')).toHaveText('ค้างส่ง 1 รายการ');
+  await expect(page.getByTestId('sync-pending')).toHaveText('1 waiting');
   await expect(page.getByTestId('sync-error')).not.toHaveText('');
 });

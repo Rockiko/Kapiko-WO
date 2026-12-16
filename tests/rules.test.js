@@ -13,6 +13,7 @@ import {
   createSeedState,
   historyForExercise,
   isRampWeek,
+  localizeStoredCopy,
   nextTarget,
   rampSetCount,
   resolveActivePlan,
@@ -424,7 +425,7 @@ test('a rebuilt session picks up variant history and ignores the other variant',
   const draft = buildSessionDraft({
     id: 'new',
     date: '2026-12-28',
-    plan: { id: 'upper-lower-4', name: 'Upper/Lower 4 วัน' },
+    plan: { id: 'upper-lower-4', name: 'Upper/Lower 4 days' },
     version,
     sessionDef: {
       id: 'upper-a',
@@ -460,7 +461,7 @@ test('seed programme matches the coach prescription and includes the full-body b
   assert.equal(seed.rampInWeeks, 2);
   assert.equal(seed.rampNote, RAMP_NOTE);
   const main = seed.plans.find((plan) => plan.id === 'upper-lower-4');
-  const spare = seed.plans.find((plan) => plan.name === 'Full Body 3 วัน (สำรอง)');
+  const spare = seed.plans.find((plan) => plan.name === 'Full Body 3 days (backup)');
   assert.equal(main.plannedSessions, 4);
   assert.equal(spare.plannedSessions, 3);
   assert.equal(spare.sessions.length, 3);
@@ -649,4 +650,76 @@ test('unconfirmed sets are not history', () => {
     }],
   }];
   assert.equal(historyForExercise(sessions, 'rdl', null).length, 0);
+});
+
+test('stored Thai programme labels become English by id and stay English on a second pass', () => {
+  const seed = JSON.parse(readFileSync(new URL('../programme.json', import.meta.url), 'utf8'));
+  const programme = {
+    versions: [{
+      id: 'ver-seed',
+      rampNote: 'เหลือแรงอีก 2-3 ครั้ง',
+      plans: [{
+        id: 'upper-lower-4',
+        name: 'Upper/Lower 4 วัน',
+        sessions: [{ id: 'upper-a', name: 'Upper A', dayName: 'จันทร์' }],
+      }],
+      exerciseLibrary: [{
+        id: 'rdl',
+        name: 'RDL',
+        coachNote: '',
+        variants: [],
+      }, {
+        id: 'dead-bug',
+        name: 'Dead Bug',
+        coachNote: 'จำนวนต่อข้าง',
+        progressionHints: ['ลงช้าลง'],
+        variants: [],
+      }, {
+        id: 'custom-curl',
+        name: 'ม้วนแขนของฉัน',
+        coachNote: 'โน้ตที่พิมพ์เอง',
+      }],
+    }],
+  };
+  const sessions = [{
+    id: 'log-1',
+    planId: 'upper-lower-4',
+    planName: 'Upper/Lower 4 วัน',
+    sessionId: 'upper-a',
+    sessionName: 'Upper A',
+    dayName: 'จันทร์',
+    exercises: [{
+      exerciseId: 'rdl',
+      name: 'RDL',
+      coachNote: 'จำนวนต่อข้าง',
+      progressionHints: ['ลงช้าลง'],
+      variantId: null,
+      variantName: null,
+      sets: [{ setNo: 1, notes: 'รู้สึกดี', variantId: null, variantName: null }],
+    }, {
+      exerciseId: 'custom-curl',
+      name: 'ม้วนแขนของฉัน',
+      sets: [{ setNo: 1, notes: 'ของฉัน' }],
+    }],
+  }];
+  const first = localizeStoredCopy(programme, sessions, seed);
+  assert.equal(first.changedProgramme, true);
+  assert.equal(first.sessions.length, 1);
+  assert.equal(programme.versions[0].plans[0].name, 'Upper/Lower 4 days');
+  assert.equal(programme.versions[0].plans[0].sessions[0].dayName, 'Mon');
+  assert.equal(programme.versions[0].rampNote, seed.rampNote);
+  assert.equal(programme.versions[0].exerciseLibrary[0].name, 'Romanian Deadlift');
+  assert.equal(programme.versions[0].exerciseLibrary[1].coachNote, 'Reps per side');
+  assert.equal(programme.versions[0].exerciseLibrary[1].progressionHints[0], 'Lower more slowly');
+  assert.equal(programme.versions[0].exerciseLibrary[2].name, 'ม้วนแขนของฉัน');
+  assert.equal(sessions[0].planName, 'Upper/Lower 4 days');
+  assert.equal(sessions[0].dayName, 'Mon');
+  assert.equal(sessions[0].exercises[0].name, 'Romanian Deadlift');
+  assert.equal(sessions[0].exercises[0].sets[0].notes, 'รู้สึกดี');
+  assert.equal(sessions[0].exercises[1].name, 'ม้วนแขนของฉัน');
+  assert.equal(sessions[0].exercises[1].sets[0].notes, 'ของฉัน');
+  const second = localizeStoredCopy(programme, sessions, seed);
+  assert.equal(second.changedProgramme, false);
+  assert.equal(second.sessions.length, 0);
+  assert.equal(sessions[0].exercises[0].sets[0].notes, 'รู้สึกดี');
 });

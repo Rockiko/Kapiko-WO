@@ -29,6 +29,7 @@ import {
   nextOpenSet,
   openSessionIsStale,
   pickTodaySession,
+  localizeStoredCopy,
   programmeNameProblems,
   reopenLoggedSet,
   resumeFinishedSession,
@@ -109,7 +110,7 @@ function typingField() {
 }
 
 function formatSyncWhen(iso) {
-  if (!iso) return 'ยังไม่เคย';
+  if (!iso) return 'Never';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -120,8 +121,8 @@ function paintSyncStatus() {
   const status = document.querySelector('[data-testid="sync-status"]');
   const pending = document.querySelector('[data-testid="sync-pending"]');
   const error = document.querySelector('[data-testid="sync-error"]');
-  if (status) status.textContent = `ซิงก์ล่าสุด: ${formatSyncWhen(state.sync?.lastOkAt)}`;
-  if (pending) pending.textContent = `ค้างส่ง ${state.syncPending || 0} รายการ`;
+  if (status) status.textContent = `Last sync: ${formatSyncWhen(state.sync?.lastOkAt)}`;
+  if (pending) pending.textContent = `${state.syncPending || 0} waiting`;
   if (error) {
     error.textContent = state.sync?.lastError || '';
     error.classList.toggle('warn', Boolean(state.sync?.lastError));
@@ -168,7 +169,7 @@ async function flushSync() {
       await db.kvSet('sync', state.sync);
     } while (syncAgain || (await db.outboxCount()) > 0);
   } catch (error) {
-    state.sync.lastError = error?.message || 'ซิงก์ไม่สำเร็จ';
+    state.sync.lastError = error?.message || 'Sync failed';
     syncAttempt += 1;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => { flushSync(); }, backoffMs(syncAttempt));
@@ -181,7 +182,7 @@ async function flushSync() {
 
 async function uploadEverything() {
   if (!syncReady()) {
-    showError('ใส่ลิงก์และโทเคนก่อน');
+    showError('Add the URL and token first');
     return;
   }
   if (syncing) return;
@@ -205,9 +206,9 @@ async function uploadEverything() {
     state.sync.lastError = '';
     syncAttempt = 0;
     await db.kvSet('sync', state.sync);
-    flash('ส่งข้อมูลทั้งหมดแล้ว');
+    flash('Everything uploaded');
   } catch (error) {
-    state.sync.lastError = error?.message || 'ซิงก์ไม่สำเร็จ';
+    state.sync.lastError = error?.message || 'Sync failed';
     showError(state.sync.lastError);
     return;
   } finally {
@@ -236,10 +237,10 @@ function refreshClock() {
   if (state.stalePromptFor === key) return;
   state.stalePromptFor = key;
   state.confirm = {
-    title: 'ข้ามวันแล้ว',
-    body: `เซสชันที่เปิดอยู่เป็น ${formatThai(log.date)} วันนี้เป็น ${formatThai(today)} เริ่มเซสชันของวันนี้ หรือฝึกต่อจากเซสชันเดิม`,
-    yes: 'เริ่มวันนี้',
-    no: 'ฝึกต่อจากเดิม',
+    title: 'A new day',
+    body: `The open session is ${formatThai(log.date)}. Today is ${formatThai(today)}. Start today's session, or keep training the old one.`,
+    yes: 'Start today',
+    no: 'Keep the old one',
     kind: 'new-day',
     run: async () => {
       state.ephemeral = null;
@@ -397,7 +398,7 @@ function render() {
     root.replaceChildren();
     const main = document.createElement('main');
     main.className = 'main';
-    main.textContent = error?.message || 'แสดงหน้านี้ไม่สำเร็จ';
+    main.textContent = error?.message || 'Could not show this screen';
     root.appendChild(main);
   }
 }
@@ -412,7 +413,7 @@ async function persistSync(partial) {
   try {
     await db.kvSet('sync', next);
   } catch {
-    showError('บันทึกการซิงก์ไม่สำเร็จ');
+    showError('Could not save sync settings');
     return;
   }
   state.sync = next;
@@ -427,14 +428,14 @@ async function saveBodyField(date, field, value, { renderNow = false } = {}) {
   try {
     await db.putBody(next);
   } catch {
-    state.toast = 'บันทึกร่างกายไม่สำเร็จ';
+    state.toast = 'Could not save body';
     renderBackground();
     return;
   }
   const index = state.body.findIndex((item) => item.date === date);
   if (index >= 0) state.body[index] = next;
   else state.body.push(next);
-  flash('บันทึกแล้ว');
+  flash('Saved');
   if (renderNow) renderBackground();
 }
 
@@ -453,7 +454,7 @@ async function persistLog(log) {
     state.ephemeral = null;
   }
   await enqueue(() => db.putSession(log));
-  flash('บันทึกแล้ว');
+  flash('Saved');
 }
 
 async function saveProgrammeKv() {
@@ -525,7 +526,7 @@ function ask(title, body, yes, run) {
 async function switchPlan(planId, scope) {
   const version = versionEffectiveOn(state.versions, todayISO());
   if (!version?.plans.some((plan) => plan.id === planId)) {
-    flash('บันทึกเวอร์ชันก่อน แล้วค่อยสลับไปแผนใหม่');
+    flash('Save a version before switching to a new plan');
     render();
     return;
   }
@@ -541,7 +542,7 @@ async function switchPlan(planId, scope) {
   state.sheet = null;
   state.ephemeral = null;
   state.openLogId = null;
-  flash(scope === 'week' ? 'ใช้แผนนี้เฉพาะสัปดาห์นี้' : 'ใช้แผนนี้ต่อจากนี้');
+  flash(scope === 'week' ? 'Using this plan for this week only' : 'Using this plan from now on');
   render();
 }
 
@@ -565,7 +566,7 @@ function draftNumber(draft, key, value) {
   }
   const number = parseNum(value);
   if (number != null && number < 0) {
-    state.toast = `ฟิลด์ ${key} ติดลบไม่ได้`;
+    state.toast = `${key} cannot be negative`;
     renderBackground();
     return;
   }
@@ -663,14 +664,14 @@ function applyEdit(el, { renderNow }) {
       const n = parseNum(value);
       if (n != null && n >= 0) saveSettings({ loadStepKg: n });
       else if (n != null) {
-        state.toast = 'ตั้งค่า loadStepKg ติดลบไม่ได้';
+        state.toast = 'Load step cannot be negative';
         renderBackground();
       }
     } else if (key === 'setting-assist') {
       const n = parseNum(value);
       if (n != null && n >= 0) saveSettings({ assistStepKg: n });
       else if (n != null) {
-        state.toast = 'ตั้งค่า assistStepKg ติดลบไม่ได้';
+        state.toast = 'Assistance step cannot be negative';
         renderBackground();
       }
     } else if (key === 'setting-rest') {
@@ -817,12 +818,12 @@ async function onClick(event) {
     if (!log || !set) return;
     if (openSessionIsStale(log, todayISO())) return;
     if ((exercise.variants || []).length && !exercise.variantId) {
-      flash('เลือกชนิดท่าก่อน');
+      flash('Pick a variation first');
       render();
       return;
     }
     if (!canConfirmSet(set, exercise.tracking)) {
-      flash(exercise.tracking === 'seconds' ? 'ใส่จำนวนวินาทีก่อน' : 'ใส่จำนวนเรปก่อน');
+      flash(exercise.tracking === 'seconds' ? 'Enter seconds first' : 'Enter reps first');
       render();
       return;
     }
@@ -896,7 +897,7 @@ async function onClick(event) {
     if (next < 15) next = 15;
     if (next > 300) next = 300;
     await saveSettings({ restSeconds: next });
-    flash('บันทึกแล้ว');
+    flash('Saved');
     render();
     return;
   }
@@ -928,7 +929,7 @@ async function onClick(event) {
       serializeBackup(state, state.settings.lastBackupAt),
       'application/json',
     );
-    flash('ส่งออกแล้ว ตรวจว่าไฟล์ถูกดาวน์โหลดลงเครื่อง ถ้าไม่เห็นให้ส่งออกอีกครั้ง');
+    flash('Exported. Check that the file downloaded. Export again if you do not see it.');
     render();
     return;
   }
@@ -947,16 +948,16 @@ async function onClick(event) {
   if (await foodAction(action, button)) return;
   if (action === 'sync-test') {
     if (!syncReady()) {
-      showError('ใส่ลิงก์และโทเคนก่อน');
+      showError('Add the URL and token first');
       return;
     }
     try {
       await postSync(state.sync.url, state.sync.token, { ping: true });
       state.sync.lastError = '';
-      flash('เชื่อมต่อได้');
+      flash('Connected');
       renderBackground();
     } catch (error) {
-      state.sync.lastError = error?.message || 'ซิงก์ไม่สำเร็จ';
+      state.sync.lastError = error?.message || 'Sync failed';
       showError(state.sync.lastError);
     }
     return;
@@ -973,7 +974,7 @@ async function onClick(event) {
   if (action === 'undo-restore') {
     const snapshot = await db.kvGet('beforeRestore');
     if (!snapshot?.settings) {
-      showError('ไม่มีสำเนาก่อนนำเข้า');
+      showError('No copy from before the import');
       return;
     }
     state.restoring = true;
@@ -982,7 +983,7 @@ async function onClick(event) {
       await db.replaceAll(db.snapshotToPayload(snapshot), { recordUndo: false });
     } catch (error) {
       state.restoring = false;
-      showError(error?.message || 'ย้อนกลับไม่สำเร็จ');
+      showError(error?.message || 'Could not undo');
       return;
     }
     const payload = db.snapshotToPayload(snapshot);
@@ -1000,7 +1001,7 @@ async function onClick(event) {
     state.ephemeral = null;
     state.openLogId = null;
     state.editor = null;
-    flash('ย้อนกลับไปก่อนนำเข้าแล้ว');
+    flash('Restored the copy from before the import');
     location.hash = '#/today';
     render();
     return;
@@ -1015,11 +1016,11 @@ async function onClick(event) {
   }
   if (action === 'ask-delete-session') {
     const id = button.dataset.logId;
-    ask('ลบเซสชันนี้?', 'เซตในเซสชันนี้จะหายจากประวัติและจากเป้าครั้งถัดไป', 'ลบ', async () => {
+    ask('Delete this session?', 'Sets in this session leave history and the next target.', 'Delete', async () => {
       try {
         await db.deleteSession(id);
       } catch {
-        showError('ลบเซสชันไม่สำเร็จ');
+        showError('Could not delete the session');
         return;
       }
       state.sessions = state.sessions.filter((session) => session.id !== id);
@@ -1031,7 +1032,7 @@ async function onClick(event) {
     return;
   }
   if (action === 'ask-reload-seed') {
-    ask('โหลดโปรแกรมตั้งต้น?', 'จะเพิ่มเป็นเวอร์ชันใหม่จาก programme.json ประวัติเดิมยังอยู่', 'โหลด', async () => {
+    ask('Load the starter programme?', 'This adds a new version from programme.json. History stays.', 'Load', async () => {
       await reloadSeed();
     });
     return;
@@ -1040,7 +1041,7 @@ async function onClick(event) {
   if (action === 'discard-programme') {
     state.editor = null;
     initEditor();
-    flash('ทิ้งการแก้แล้ว');
+    flash('Edits discarded');
     render();
     return;
   }
@@ -1108,7 +1109,7 @@ async function onClick(event) {
   if (action === 'add-plan') {
     const created = {
       id: uid('plan'),
-      name: 'แผนใหม่',
+      name: 'New plan',
       plannedSessions: 3,
       timeShortCutOrder: [],
       sessions: [],
@@ -1127,7 +1128,7 @@ async function onClick(event) {
     return;
   }
   if (action === 'ask-delete-session-def' && plan && session) {
-    ask('ลบเซสชันออกจากแผน?', 'ประวัติที่เคยฝึกของท่าเหล่านี้ยังอยู่', 'ลบ', async () => {
+    ask('Remove this session from the plan?', 'History for these exercises stays.', 'Delete', async () => {
       plan.sessions = plan.sessions.filter((item) => item.id !== session.id);
       editor.sessionId = plan.sessions[0]?.id || null;
       editor.slotId = null;
@@ -1238,7 +1239,7 @@ async function saveEditor() {
   const editor = state.editor;
   if (!editor) return;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(editor.effectiveFrom || '')) {
-    flash('เลือกวันที่มีผลก่อน');
+    flash('Pick an effective date first');
     render();
     return;
   }
@@ -1264,7 +1265,7 @@ async function saveEditor() {
   if (state.openLogId && !state.sessions.some((session) => session.id === state.openLogId)) {
     state.openLogId = null;
   }
-  flash('บันทึกเวอร์ชันแล้ว');
+  flash('Version saved');
   render();
 }
 
@@ -1285,7 +1286,7 @@ async function reloadSeed() {
   await saveProgrammeKv();
   state.editor = null;
   state.ephemeral = null;
-  flash('โหลดโปรแกรมตั้งต้นแล้ว');
+  flash('Starter programme loaded');
   render();
 }
 
@@ -1303,20 +1304,20 @@ async function onImport(event) {
   try {
     parsed = parseBackup(text);
   } catch (error) {
-    state.restoreError = error.message || 'นำเข้าไม่สำเร็จ ข้อมูลเดิมยังอยู่';
+    state.restoreError = error.message || 'Import failed. Your data is still here';
     render();
     return;
   }
   state.restoreError = '';
   const preview = summarizeBackup(parsed);
-  ask('ตรวจไฟล์ก่อนนำเข้า', 'ไฟล์ที่ดาวน์โหลดแล้วคือสำเนาที่ปลอดภัย ปุ่มย้อนกลับในเครื่องมีแค่ครั้งล่าสุด', 'นำเข้า', async () => {
+  ask('Check the file before import', 'The file that just downloaded is the safe copy. Undo on this phone keeps only the latest one.', 'Import', async () => {
     state.restoring = true;
     render();
     try {
       await db.replaceAll(parsed);
     } catch (error) {
       state.restoring = false;
-      state.restoreError = error?.message || 'นำเข้าไม่สำเร็จ ข้อมูลเดิมยังอยู่';
+      state.restoreError = error?.message || 'Import failed. Your data is still here';
       render();
       return;
     }
@@ -1335,7 +1336,7 @@ async function onImport(event) {
     state.ephemeral = null;
     state.openLogId = null;
     state.editor = null;
-    flash('กู้คืนแล้ว');
+    flash('Restored');
     location.hash = '#/today';
     render();
   });
@@ -1358,7 +1359,7 @@ function entryFromDraft(draft, { foodId = null, multiplier = 1 } = {}) {
     date,
     meal: Number(state.foodMeal) || 1,
     foodId,
-    name: (draft.name || 'ทานด่วน').trim() || 'ทานด่วน',
+    name: (draft.name || 'Quick meal').trim() || 'Quick meal',
     multiplier,
     kcal: scaledAmount(draft.kcal, multiplier),
     proteinG: scaledAmount(draft.proteinG, multiplier),
@@ -1374,7 +1375,7 @@ async function commitEntry(entry) {
   try {
     await db.putFoodEntry(entry);
   } catch {
-    showError('บันทึกอาหารไม่สำเร็จ');
+    showError('Could not save food');
     return;
   }
   state.foodEntries.push(entry);
@@ -1385,16 +1386,16 @@ async function commitEntry(entry) {
     if (index >= 0) state.days[index] = frozen;
     else state.days.push(frozen);
   } catch {
-    showError('บันทึกชนิดวันไม่สำเร็จ');
+    showError('Could not save the day type');
   }
   state.foodDraft = null;
   location.hash = '#/food';
-  flash('บันทึกแล้ว');
+  flash('Saved');
   render();
 }
 
 function askShellfish(entry) {
-  ask('อาหารทะเลเปลือกแข็ง', `${entry.name} มีธงกุ้ง หอย ปู น้ำมันหอย หรือกะปิ บันทึกต่อไหม`, 'บันทึกต่อไป', async () => {
+  ask('Shellfish', `${entry.name} is flagged for shrimp, shellfish, crab, oyster sauce, or shrimp paste. Log it anyway?`, 'Log it', async () => {
     await commitEntry(entry);
   });
   state.confirm.kind = 'shellfish';
@@ -1419,7 +1420,7 @@ async function foodAction(action, button) {
     try {
       await db.putDay(day);
     } catch {
-      showError('บันทึกชนิดวันไม่สำเร็จ');
+      showError('Could not save the day type');
       return true;
     }
     const index = state.days.findIndex((item) => item.date === date);
@@ -1454,19 +1455,19 @@ async function foodAction(action, button) {
     try {
       await db.kvSet('nutrition', { versions: nextVersions });
     } catch {
-      showError('บันทึกเป้าอาหารไม่สำเร็จ');
+      showError('Could not save food targets');
       return true;
     }
     state.nutritionVersions = nextVersions;
     state.nutritionDraft = { ...version };
-    flash('บันทึกเป้าแล้ว');
+    flash('Targets saved');
     render();
     return true;
   }
   if (action === 'save-food') {
     const draft = ensureFoodDraft();
     if (draft.kcal == null || draft.proteinG == null || !(draft.name || '').trim()) {
-      flash('ใส่ชื่อ แคลอรี และโปรตีน');
+      flash('Enter a name, calories, and protein');
       render();
       return true;
     }
@@ -1485,7 +1486,7 @@ async function foodAction(action, button) {
     await enqueue(() => db.putFood(food));
     state.foodDraft = null;
     location.hash = '#/food/foods';
-    flash('บันทึกแล้ว');
+    flash('Saved');
     return true;
   }
   if (action === 'log-food') {
@@ -1501,7 +1502,7 @@ async function foodAction(action, button) {
   if (action === 'save-quick' || action === 'log-barcode') {
     const draft = ensureFoodDraft();
     if (draft.kcal == null || draft.proteinG == null) {
-      flash('ใส่แคลอรีและโปรตีน');
+      flash('Enter calories and protein');
       render();
       return true;
     }
@@ -1518,7 +1519,7 @@ async function foodAction(action, button) {
     try {
       await db.deleteFoodEntry(id);
     } catch {
-      showError('ลบอาหารไม่สำเร็จ');
+      showError('Could not delete the food');
       return true;
     }
     state.foodEntries = state.foodEntries.filter((entry) => entry.id !== id);
@@ -1544,12 +1545,12 @@ async function foodAction(action, button) {
 async function lookupBarcode(code) {
   const cleaned = String(code || '').replace(/\s/g, '');
   if (!cleaned) {
-    state.barcodeMessage = 'พิมพ์ตัวเลขบาร์โค้ดก่อน';
+    state.barcodeMessage = 'Enter the barcode digits first';
     render();
     return;
   }
   if (navigator.onLine === false) {
-    state.barcodeMessage = 'ออฟไลน์อยู่ ใส่แคลอรีและโปรตีนเอง';
+    state.barcodeMessage = 'Offline. Enter calories and protein yourself.';
     render();
     return;
   }
@@ -1558,21 +1559,21 @@ async function lookupBarcode(code) {
     const json = await response.json();
     const product = productFromOff(json);
     if (!product || product.kcal == null) {
-      state.barcodeMessage = 'ไม่พบข้อมูล ใส่แคลอรีและโปรตีนเอง';
+      state.barcodeMessage = 'Not found. Enter calories and protein yourself.';
       renderBackground();
       return;
     }
     state.foodDraft = { ...ensureFoodDraft(), ...product, barcode: cleaned };
-    state.barcodeMessage = product.basis === '100g' ? 'ค่าต่อ 100 กรัม' : 'ค่าต่อหนึ่งหน่วยบริโภค';
+    state.barcodeMessage = product.basis === '100g' ? 'Per 100 g' : 'Per serving';
   } catch {
-    state.barcodeMessage = 'ค้นไม่สำเร็จ ใส่แคลอรีและโปรตีนเอง';
+    state.barcodeMessage = 'Lookup failed. Enter calories and protein yourself.';
   }
   renderBackground();
 }
 
 async function startBarcodeScan() {
   if (!('BarcodeDetector' in window)) {
-    state.barcodeMessage = 'เครื่องนี้สแกนจากกล้องไม่ได้ พิมพ์ตัวเลขบาร์โค้ด';
+    state.barcodeMessage = 'This phone cannot scan with the camera. Type the barcode.';
     render();
     return;
   }
@@ -1603,7 +1604,7 @@ async function startBarcodeScan() {
     }, 500);
   } catch {
     stopScan();
-    state.barcodeMessage = 'เปิดกล้องไม่ได้ พิมพ์ตัวเลขบาร์โค้ด';
+    state.barcodeMessage = 'Could not open the camera. Type the barcode.';
     renderBackground();
   }
 }
@@ -1685,7 +1686,7 @@ async function boot() {
     let settings = await db.kvGet('settings');
     if (!programme || !settings) {
       const response = await fetch(new URL('../programme.json', import.meta.url));
-      if (!response.ok) throw new Error('โหลดโปรแกรมตั้งต้นไม่สำเร็จ ต้องออนไลน์ครั้งแรก');
+      if (!response.ok) throw new Error('Could not load the starter programme. The first open needs to be online.');
       const seed = await response.json();
       const now = new Date().toISOString();
       if (!programme) {
@@ -1704,6 +1705,17 @@ async function boot() {
     state.assignments = programme.assignments || [];
     state.settings = settings;
     state.sessions = await db.allSessions();
+    try {
+      const seedResponse = await fetch(new URL('../programme.json', import.meta.url));
+      if (seedResponse.ok) {
+        const seed = await seedResponse.json();
+        const localized = localizeStoredCopy(programme, state.sessions, seed);
+        if (localized.changedProgramme) await db.kvSet('programme', programme);
+        for (const session of localized.sessions) await db.putSession(session);
+      }
+    } catch {
+      // Keep the stored copy if the seed cannot be read offline.
+    }
     state.body = await db.allBody();
     state.hasUndo = Boolean(await db.kvGet('beforeRestore'));
     state.sync = { url: '', token: '', lastOkAt: '', lastError: '', ...(await db.kvGet('sync') || {}) };
@@ -1722,7 +1734,7 @@ async function boot() {
     state.bodyDate = todayISO();
     state.weekCursor = todayISO();
   } catch (error) {
-    state.error = error?.message || 'เปิดข้อมูลไม่สำเร็จ';
+    state.error = error?.message || 'Could not open your data';
     state.ready = true;
   }
   render();
@@ -1739,7 +1751,7 @@ document.addEventListener('submit', (event) => event.preventDefault());
 document.addEventListener('click', (event) => {
   onClick(event).catch((error) => {
     console.error(error);
-    flash('ทำรายการไม่สำเร็จ');
+    flash('That did not work');
   });
 });
 
@@ -1751,7 +1763,7 @@ document.addEventListener('input', (event) => {
     if (!log || !set || set.confirmed) return;
     if (el.dataset.field === 'notes') set.notes = el.value;
     else set[el.dataset.field] = parseNum(el.value);
-    persistLog(log).catch(() => flash('บันทึกไม่สำเร็จ'));
+    persistLog(log).catch(() => flash('Could not save'));
     return;
   }
   if (el.dataset.edit) applyEdit(el, { renderNow: false });
@@ -1760,7 +1772,7 @@ document.addEventListener('input', (event) => {
 document.addEventListener('change', (event) => {
   const el = event.target;
   if (el?.id === 'import-file') {
-    onImport(event).catch(() => flash('นำเข้าไม่สำเร็จ'));
+    onImport(event).catch(() => flash('Import failed'));
     return;
   }
   if (el?.dataset?.edit) {

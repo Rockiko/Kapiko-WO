@@ -51,8 +51,8 @@ test('each logged store write can queue an outbox item, and only a success remov
   const writes = [
     outboxItem('sessions', 'upsert', { id: 's1', sessionName: 'Upper A' }, { id: 'a', updatedAt: '2026-12-28T00:00:00.000Z' }),
     outboxItem('body', 'upsert', { date: '2026-12-28', bodyWeightKg: 100 }, { id: 'b', updatedAt: '2026-12-28T00:00:01.000Z' }),
-    outboxItem('foods', 'upsert', { id: 'rice', name: 'ข้าว' }, { id: 'c', updatedAt: '2026-12-28T00:00:02.000Z' }),
-    outboxItem('foodEntries', 'upsert', { id: 'meal-1', name: 'ข้าว', kcal: 200 }, { id: 'd', updatedAt: '2026-12-28T00:00:03.000Z' }),
+    outboxItem('foods', 'upsert', { id: 'rice', name: 'rice' }, { id: 'c', updatedAt: '2026-12-28T00:00:02.000Z' }),
+    outboxItem('foodEntries', 'upsert', { id: 'meal-1', name: 'rice', kcal: 200 }, { id: 'd', updatedAt: '2026-12-28T00:00:03.000Z' }),
     outboxItem('days', 'upsert', { date: '2026-12-28', dayType: 'training' }, { id: 'e', updatedAt: '2026-12-28T00:00:04.000Z' }),
     outboxItem('foodEntries', 'delete', 'meal-1', { id: 'f', updatedAt: '2026-12-28T00:00:05.000Z' }),
   ];
@@ -108,14 +108,14 @@ test('sheet rows are idempotent and a delete removes the row', () => {
   const session = {
     id: 's1',
     date: '2026-12-28',
-    planName: 'Upper/Lower 4 วัน',
+    planName: 'Upper/Lower 4 days',
     sessionName: 'Upper A',
     finished: true,
     exercises: [{
       slotId: 'pull',
       name: 'Assisted Pull-up',
       sets: [
-        { setNo: 1, confirmed: true, reps: 8, assistKg: 40, notes: 'แน่น' },
+        { setNo: 1, confirmed: true, reps: 8, assistKg: 40, notes: 'tight' },
         { setNo: 2, confirmed: false, reps: 8 },
       ],
     }],
@@ -142,14 +142,14 @@ test('sheet rows are idempotent and a delete removes the row', () => {
   context.applyBatch(book, { items: [
     { store: 'body', op: 'upsert', record: { date: '2026-12-28', bodyWeightKg: 100, waistCm: 95 } },
     { store: 'body', op: 'upsert', record: { date: '2026-12-28', bodyWeightKg: 99, waistCm: 95 } },
-    { store: 'foods', op: 'upsert', record: { id: 'rice', name: 'ข้าว', kcal: 200, proteinG: 4 } },
-    { store: 'foodEntries', op: 'upsert', record: { id: 'meal-1', date: '2026-12-22', meal: 1, name: 'ข้าว', multiplier: 1, kcal: 200, proteinG: 4, shellfish: false } },
+    { store: 'foods', op: 'upsert', record: { id: 'rice', name: 'rice', kcal: 200, proteinG: 4 } },
+    { store: 'foodEntries', op: 'upsert', record: { id: 'meal-1', date: '2026-12-22', meal: 1, name: 'rice', multiplier: 1, kcal: 200, proteinG: 4, shellfish: false } },
     { store: 'days', op: 'upsert', record: { date: '2026-12-22', dayType: 'training', kcalTarget: 2300, proteinTarget: 170 } },
   ] });
   assert.equal(book.tables.Body.rows.length, 1);
   assert.equal(book.tables.Body.rows[0].body_weight_kg, 99);
   assert.equal(book.tables.FoodEntries.rows[0].portion, 1);
-  assert.equal(book.tables.FoodEntries.rows[0].food_name, 'ข้าว');
+  assert.equal(book.tables.FoodEntries.rows[0].food_name, 'rice');
   assert.equal(book.tables.Days.rows[0].day_type, 'training');
   assert.equal(book.tables.MyFoods.rows.length, 1);
 

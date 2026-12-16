@@ -70,7 +70,7 @@ export async function postSync(url, token, payload, fetchImpl = globalThis.fetch
   let data = {};
   try { data = await response.json(); } catch { data = {}; }
   if (!response.ok || data.ok !== true) {
-    const error = new Error(data.error === 'unauthorized' ? 'โทเคนไม่ตรง' : (data.error || 'ซิงก์ไม่สำเร็จ'));
+    const error = new Error(data.error === 'unauthorized' ? 'Token does not match' : (data.error || 'Sync failed'));
     error.keepQueue = true;
     throw error;
   }

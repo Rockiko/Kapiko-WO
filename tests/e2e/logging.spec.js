@@ -16,9 +16,9 @@ async function logLoad(card, field, pairs) {
 test('mobile logging flow, progression, weekly count, and offline reload', async ({ page, context }) => {
   await page.clock.install({ time: new Date('2026-12-21T05:00:00Z') });
   await page.goto('/');
-  await expect(page.getByTestId('install-banner')).toContainText('หน้าจอโฮม');
+  await expect(page.getByTestId('install-banner')).toContainText('home screen');
   await expect(page.getByTestId('backup-reminder')).toBeVisible();
-  await expect(page.getByTestId('week-label')).toHaveText('สัปดาห์ที่ 2');
+  await expect(page.getByTestId('week-label')).toHaveText('Week 2');
   await expect(page.getByTestId('ramp-note')).toContainText('stop every set with 2-3 reps in reserve');
   await expect(page.getByTestId('session-name')).toHaveText('Upper A');
 
@@ -33,7 +33,7 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
 
   await page.clock.setSystemTime(new Date('2026-12-28T05:00:00Z'));
   await page.reload();
-  await expect(page.getByTestId('week-label')).toHaveText('สัปดาห์ที่ 3');
+  await expect(page.getByTestId('week-label')).toHaveText('Week 3');
   await expect(page.getByTestId('ramp-note')).toHaveCount(0);
   await expect(page.getByTestId('session-name')).toHaveText('Upper A');
 
@@ -52,7 +52,7 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
   await next.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.screenshot({ path: '/opt/cursor/artifacts/filled_exercise_card.png' });
   await page.getByTestId('finish-workout').click();
-  await expect(page.getByTestId('finish-summary')).toContainText('เซต');
+  await expect(page.getByTestId('finish-summary')).toContainText('sets');
   await page.getByTestId('finish-summary').scrollIntoViewIfNeeded();
   await page.screenshot({ path: '/opt/cursor/artifacts/finish_summary.png' });
 
@@ -80,22 +80,22 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
 
   await page.getByTestId('nav-week').click();
   await expect(page.getByTestId('planned-count')).toHaveText('1/4');
-  await expect(page.getByTestId('weekly')).toContainText('Upper/Lower 4 วัน');
+  await expect(page.getByTestId('weekly')).toContainText('Upper/Lower 4 days');
   await page.locator('.main').evaluate((el) => { el.scrollTop = 0; });
   await page.screenshot({ path: '/opt/cursor/artifacts/week_insight.png' });
 
   await page.getByTestId('nav-today').click();
   await page.getByTestId('plan-name').click();
-  const spare = page.locator('.switch-row', { hasText: 'Full Body 3 วัน (สำรอง)' });
-  await spare.getByRole('button', { name: 'สัปดาห์นี้' }).click();
+  const spare = page.locator('.switch-row', { hasText: 'Full Body 3 days (backup)' });
+  await spare.getByRole('button', { name: 'This week' }).click();
   await expect(page.getByTestId('session-name')).toHaveText('Upper A');
   await expect(page.getByTestId('logged-plan')).toContainText('Upper/Lower');
   await page.getByTestId('nav-week').click();
   await expect(page.getByTestId('planned-count')).toHaveText('1/3');
   await page.getByTestId('nav-settings').click();
-  await page.getByRole('link', { name: 'แก้ไขโปรแกรม' }).click();
-  await expect(page.getByRole('heading', { name: 'แก้ไขแผน' })).toBeVisible();
-  await expect(page.getByText('Full Body 3 วัน (สำรอง)').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Edit programme' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit plan' })).toBeVisible();
+  await expect(page.getByText('Full Body 3 days (backup)').first()).toBeVisible();
   await page.getByTestId('nav-week').click();
 
   await page.evaluate(async () => {
@@ -114,26 +114,26 @@ test('food log, shellfish warning, and offline reload', async ({ page, context }
   await page.goto('/');
   await page.getByTestId('nav-food').click();
   await expect(page.getByTestId('kcal-remaining')).toBeVisible();
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
-  await page.locator('[data-edit="food-name"]').fill('ข้าว');
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.locator('[data-edit="food-name"]').fill('rice');
   await page.locator('[data-edit="food-kcal"]').fill('200');
   await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'บันทึกอาหาร' }).click();
-  await page.locator('[data-food-name="ข้าว"]').getByRole('button', { name: '1×' }).click();
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
   await page.screenshot({ path: '/opt/cursor/artifacts/food_log.png' });
 
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
-  await page.locator('[data-edit="food-name"]').fill('ต้มยำกุ้ง');
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.locator('[data-edit="food-name"]').fill('tom yum');
   await page.locator('[data-edit="food-kcal"]').fill('180');
   await page.locator('[data-edit="food-protein"]').fill('15');
   await page.locator('[data-edit="food-shellfish"]').check();
-  await page.getByRole('button', { name: 'บันทึกอาหาร' }).click();
-  await page.locator('[data-food-name="ต้มยำกุ้ง"]').getByRole('button', { name: '1×' }).click();
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await page.locator('[data-food-name="tom yum"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('shellfish-warning')).toBeVisible();
-  await page.getByRole('button', { name: 'บันทึกต่อไป' }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('380');
 
   await page.evaluate(async () => {
@@ -143,8 +143,8 @@ test('food log, shellfish warning, and offline reload', async ({ page, context }
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('ข้าว')).toBeVisible();
-  await page.getByRole('link', { name: 'บาร์โค้ด' }).click();
+  await expect(page.getByText('rice')).toBeVisible();
+  await page.getByRole('link', { name: 'Barcode' }).click();
   await expect(page.getByTestId('barcode-offline')).toBeVisible();
 });
 
@@ -152,13 +152,13 @@ test('a corrupted backup does not wipe existing food after reload', async ({ pag
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
   await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
-  await page.locator('[data-edit="food-name"]').fill('ข้าว');
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.locator('[data-edit="food-name"]').fill('rice');
   await page.locator('[data-edit="food-kcal"]').fill('200');
   await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'บันทึกอาหาร' }).click();
-  await page.locator('[data-food-name="ข้าว"]').getByRole('button', { name: '1×' }).click();
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
 
   await page.getByTestId('nav-settings').click();
@@ -180,11 +180,11 @@ test('a corrupted backup does not wipe existing food after reload', async ({ pag
     buffer: Buffer.from(JSON.stringify(bad)),
   });
   await download;
-  await expect(page.getByTestId('restore-error')).toContainText('ข้อมูลเดิมยังอยู่');
+  await expect(page.getByTestId('restore-error')).toContainText('still here');
   await page.screenshot({ path: '/opt/cursor/artifacts/restore_error.png' });
   await page.reload();
   await page.getByTestId('nav-food').click();
-  await expect(page.getByText('ข้าว')).toBeVisible();
+  await expect(page.getByText('rice')).toBeVisible();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
 });
 
@@ -228,13 +228,13 @@ test('negative and fractional reps are rejected and the log stays', async ({ pag
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
   await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
-  await page.locator('[data-edit="food-name"]').fill('ข้าว');
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.locator('[data-edit="food-name"]').fill('rice');
   await page.locator('[data-edit="food-kcal"]').fill('200');
   await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'บันทึกอาหาร' }).click();
-  await page.locator('[data-food-name="ข้าว"]').getByRole('button', { name: '1×' }).click();
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
 
   await page.getByTestId('nav-settings').click();
@@ -272,13 +272,13 @@ test('restore preview then undo brings the previous log back after reload', asyn
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
   await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
-  await page.locator('[data-edit="food-name"]').fill('ข้าว');
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.locator('[data-edit="food-name"]').fill('rice');
   await page.locator('[data-edit="food-kcal"]').fill('200');
   await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'บันทึกอาหาร' }).click();
-  await page.locator('[data-food-name="ข้าว"]').getByRole('button', { name: '1×' }).click();
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
 
   const incoming = {
@@ -290,15 +290,15 @@ test('restore preview then undo brings the previous log back after reload', asyn
     programmeVersions: [{
       id: 'ver-import',
       effectiveFrom: '2026-12-14',
-      plans: [{ id: 'plan-x', name: 'แผนนำเข้า', plannedSessions: 3, sessions: [] }],
+      plans: [{ id: 'plan-x', name: 'Imported plan', plannedSessions: 3, sessions: [] }],
       exerciseLibrary: [{ id: 'push-up', name: 'Push-up' }],
     }],
     planAssignments: [{ id: 'asg-x', planId: 'plan-x', weekStart: '2026-12-14', scope: 'forward' }],
     sessions: [{
       id: 'imp-1',
       date: '2026-12-20',
-      sessionName: 'นำเข้าทดสอบ',
-      planName: 'แผนนำเข้า',
+      sessionName: 'Import test',
+      planName: 'Imported plan',
       finished: true,
       exercises: [{
         exerciseId: 'push-up',
@@ -307,8 +307,8 @@ test('restore preview then undo brings the previous log back after reload', asyn
       }],
     }],
     body: [{ date: '2026-12-20', bodyWeightKg: 77 }],
-    foods: [{ id: 'egg', name: 'ไข่ต้ม', kcal: 80, proteinG: 7 }],
-    foodEntries: [{ id: 'meal-egg', date: '2026-12-22', meal: 1, foodId: 'egg', name: 'ไข่ต้ม', kcal: 80, proteinG: 7 }],
+    foods: [{ id: 'egg', name: 'boiled egg', kcal: 80, proteinG: 7 }],
+    foodEntries: [{ id: 'meal-egg', date: '2026-12-22', meal: 1, foodId: 'egg', name: 'boiled egg', kcal: 80, proteinG: 7 }],
     days: [],
     nutritionVersions: NUTRITION,
   };
@@ -316,26 +316,26 @@ test('restore preview then undo brings the previous log back after reload', asyn
   const download = page.waitForEvent('download');
   await page.locator('#import-file').setInputFiles(fileOf('incoming.json', incoming));
   await download;
-  await expect(page.getByTestId('restore-preview')).toContainText('เซสชัน 1');
-  await expect(page.getByTestId('restore-preview')).toContainText('มื้ออาหาร 1');
-  await expect(page.getByTestId('restore-preview')).toContainText('ธ.ค.');
-  await expect(page.getByTestId('confirm-sheet')).toContainText('สำเนาที่ปลอดภัย');
+  await expect(page.getByTestId('restore-preview')).toContainText('Sessions 1');
+  await expect(page.getByTestId('restore-preview')).toContainText('Food entries 1');
+  await expect(page.getByTestId('restore-preview')).toContainText('Dec');
+  await expect(page.getByTestId('confirm-sheet')).toContainText('safe copy');
   await page.getByTestId('confirm-sheet').screenshot({ path: '/opt/cursor/artifacts/restore_preview.png' });
-  await page.getByTestId('confirm-sheet').getByRole('button', { name: 'นำเข้า' }).dispatchEvent('click');
-  await expect.poll(() => idbNames(page, 'sessions', 'sessionName')).toEqual(['นำเข้าทดสอบ']);
+  await page.getByTestId('confirm-sheet').getByRole('button', { name: 'Import' }).dispatchEvent('click');
+  await expect.poll(() => idbNames(page, 'sessions', 'sessionName')).toEqual(['Import test']);
   await expect(page.getByTestId('restore-error')).toHaveCount(0);
   await page.reload();
   await page.getByTestId('nav-history').click();
-  await expect(page.getByText('นำเข้าทดสอบ')).toBeVisible();
+  await expect(page.getByText('Import test')).toBeVisible();
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('undo-restore')).toBeEnabled();
   await page.getByTestId('undo-restore').dispatchEvent('click');
-  await expect.poll(() => idbNames(page, 'foods', 'name')).toEqual(['ข้าว']);
+  await expect.poll(() => idbNames(page, 'foods', 'name')).toEqual(['rice']);
   await page.reload();
   await page.getByTestId('nav-food').click();
-  await expect(page.getByText('ข้าว')).toBeVisible();
+  await expect(page.getByText('rice')).toBeVisible();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
-  await expect(page.getByText('ไข่ต้ม')).toHaveCount(0);
+  await expect(page.getByText('boiled egg')).toHaveCount(0);
 });
 
 test('history marks finished sessions, and editing a set does not reopen one', async ({ page }) => {
@@ -360,8 +360,8 @@ test('history marks finished sessions, and editing a set does not reopen one', a
   await page.getByTestId('nav-history').click();
   const statuses = page.getByTestId('history-status');
   await expect(statuses).toHaveCount(2);
-  await expect(statuses.nth(0)).toHaveText('จบแล้ว');
-  await expect(statuses.nth(1)).toHaveText('ยังไม่จบ');
+  await expect(statuses.nth(0)).toHaveText('Finished');
+  await expect(statuses.nth(1)).toHaveText('In progress');
   await page.locator('.hist-list').screenshot({ path: '/opt/cursor/artifacts/history_finished.png' });
 });
 
@@ -383,8 +383,8 @@ test('a push-up card shows the difficulty signal after the top of every set', as
   await page.reload();
   const next = page.locator('[data-exercise-id="push-up"]');
   await next.scrollIntoViewIfNeeded();
-  await expect(next.getByTestId('bw-signal')).toContainText('ทำครบแล้ว');
-  await expect(next.getByTestId('bw-signal')).toContainText('ยกเท้าให้สูงขึ้น');
+  await expect(next.getByTestId('bw-signal')).toContainText('All sets hit the top');
+  await expect(next.getByTestId('bw-signal')).toContainText('Raise the feet');
   await next.screenshot({ path: '/opt/cursor/artifacts/bw-progression.png' });
 });
 
@@ -407,6 +407,6 @@ test('a failed body save shows an error and keeps the old value', async ({ page 
   });
   await page.locator('[data-edit="body-weight"]').fill('77');
   await page.locator('[data-edit="body-weight"]').blur();
-  await expect(page.getByTestId('error-toast')).toContainText('ไม่สำเร็จ');
+  await expect(page.getByTestId('error-toast')).toContainText('Could not save body');
   await expect(page.locator('[data-edit="body-weight"]')).toHaveValue('80');
 });

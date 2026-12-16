@@ -61,14 +61,14 @@ test('undo snapshot restores the data from before an import', () => {
     nutritionVersions: NUTRITION,
     sessions: [{ id: 'keep', date: '2026-12-14', exercises: [] }],
     body: [{ date: '2026-12-14', bodyWeightKg: 100 }],
-    foods: [{ id: 'rice', name: 'ข้าว' }],
+    foods: [{ id: 'rice', name: 'rice' }],
     foodEntries: [],
     days: [],
   };
   const incoming = parseBackup(JSON.stringify(backup({
     sessions: [{ id: 'imported', date: '2026-12-20', exercises: [] }],
     body: [{ date: '2026-12-20', bodyWeightKg: 90 }],
-    foods: [{ id: 'egg', name: 'ไข่' }],
+    foods: [{ id: 'egg', name: 'egg' }],
   })));
   restoreInto(memory, incoming, { recordUndo: true });
   assert.equal(memory.sessions[0].id, 'imported');
@@ -76,7 +76,7 @@ test('undo snapshot restores the data from before an import', () => {
   const undone = snapshotToPayload(memory.beforeRestore);
   restoreInto(memory, undone, { recordUndo: false });
   assert.equal(memory.sessions[0].id, 'keep');
-  assert.equal(memory.foods[0].name, 'ข้าว');
+  assert.equal(memory.foods[0].name, 'rice');
   assert.equal(memory.body[0].bodyWeightKg, 100);
 });
 
@@ -93,7 +93,7 @@ test('import rejects negative numbers, fractional reps, bad versions, and dangli
   });
   assert.throws(() => parseBackup(JSON.stringify(negative)), (error) => {
     assert.match(error.message, /reps/);
-    assert.match(error.message, /ติดลบ/);
+    assert.match(error.message, /cannot be negative/);
     assert.match(error.message, /loadKg/);
     return true;
   });
@@ -110,7 +110,7 @@ test('import rejects negative numbers, fractional reps, bad versions, and dangli
   });
   assert.throws(() => parseBackup(JSON.stringify(fraction)), (error) => {
     assert.match(error.message, /reps/);
-    assert.match(error.message, /จำนวนเต็ม/);
+    assert.match(error.message, /whole number/);
     return true;
   });
 
@@ -120,7 +120,7 @@ test('import rejects negative numbers, fractional reps, bad versions, and dangli
 
   const badVersion = backup();
   badVersion.formatVersion = 9;
-  assert.throws(() => parseBackup(JSON.stringify(badVersion)), /รุ่นไฟล์/);
+  assert.throws(() => parseBackup(JSON.stringify(badVersion)), /not supported/);
 
   const notArray = backup();
   notArray.foods = 'nope';
@@ -129,7 +129,7 @@ test('import rejects negative numbers, fractional reps, bad versions, and dangli
   const dangling = backup({
     planAssignments: [{ id: 'a1', planId: 'missing-plan', weekStart: '2026-12-14' }],
   });
-  assert.throws(() => parseBackup(JSON.stringify(dangling)), /แผน/);
+  assert.throws(() => parseBackup(JSON.stringify(dangling)), /plan/i);
 
   const dup = backup({
     sessions: [
@@ -137,12 +137,12 @@ test('import rejects negative numbers, fractional reps, bad versions, and dangli
       { id: 's1', date: '2026-12-15', exercises: [] },
     ],
   });
-  assert.throws(() => parseBackup(JSON.stringify(dup)), /ซ้ำ/);
+  assert.throws(() => parseBackup(JSON.stringify(dup)), /duplicated/);
 
   const badDate = backup({
     sessions: [{ id: 's1', date: '2026-02-31', exercises: [] }],
   });
-  assert.throws(() => parseBackup(JSON.stringify(badDate)), /วันที่/);
+  assert.throws(() => parseBackup(JSON.stringify(badDate)), /date/i);
 });
 
 test('nutrition targets are checked on save and a user edit beats the seed on the same date', () => {
@@ -157,8 +157,8 @@ test('nutrition targets are checked on save and a user edit beats the seed on th
     fibreMinG: 25,
     fibreMaxG: 35,
   });
-  assert.equal(bad.some((item) => item.includes('แคลอรีวันฝึก') && item.includes('ติดลบ')), true);
-  assert.equal(bad.some((item) => item.includes('โปรตีนขั้นต่ำ')), true);
+  assert.equal(bad.some((item) => item.includes('training calories') && item.includes('cannot be negative')), true);
+  assert.equal(bad.some((item) => item.includes('protein minimum')), true);
   assert.equal(validateNutritionVersion(NUTRITION[0]).length, 0);
 
   const edited = {
@@ -188,25 +188,25 @@ test('editing a finished session keeps it finished, and resume clears that flag'
   assert.equal(session.exercises[0].sets[0].confirmed, false);
   assert.equal(session.finished, true);
   assert.equal(sessionCountsForWeek(session), true);
-  assert.equal(sessionHistoryStatus(session), 'จบแล้ว');
+  assert.equal(sessionHistoryStatus(session), 'Finished');
   resumeFinishedSession(session);
   assert.equal(session.finished, false);
-  assert.equal(sessionHistoryStatus(session), 'ยังไม่จบ');
+  assert.equal(sessionHistoryStatus(session), 'In progress');
   const legacy = {
     exercises: [{ sets: [{ confirmed: true, reps: 8 }, { confirmed: true, reps: 8 }, { confirmed: false }, { confirmed: false }] }],
   };
-  assert.equal(sessionHistoryStatus(legacy), 'จบแล้ว');
+  assert.equal(sessionHistoryStatus(legacy), 'Finished');
   assert.equal(sessionHistoryStatus({
     exercises: [{ sets: [{ confirmed: true, reps: 8 }, { confirmed: false }, { confirmed: false }] }],
-  }), 'ยังไม่จบ');
+  }), 'In progress');
 });
 
 test('today keeps a logged session after the scheduled plan changes', () => {
-  const upper = { id: 'log-upper', sessionId: 'upper-a', planName: 'Upper/Lower 4 วัน', updatedAt: '2026-12-28T09:00:00.000Z', exercises: [{ sets: [{ confirmed: true, reps: 8 }] }] };
+  const upper = { id: 'log-upper', sessionId: 'upper-a', planName: 'Upper/Lower 4 days', updatedAt: '2026-12-28T09:00:00.000Z', exercises: [{ sets: [{ confirmed: true, reps: 8 }] }] };
   const emptyFull = { id: 'log-fb', sessionId: 'fb-1', planName: 'Full Body', updatedAt: '2026-12-28T09:05:00.000Z', exercises: [{ sets: [{ confirmed: false }] }] };
   const chosen = pickTodaySession([emptyFull, upper], 'fb-1');
   assert.equal(chosen.id, 'log-upper');
-  assert.equal(chosen.planName, 'Upper/Lower 4 วัน');
+  assert.equal(chosen.planName, 'Upper/Lower 4 days');
 });
 
 test('a session finishes when every visible set is logged, and empty programme names are rejected', () => {
@@ -222,12 +222,12 @@ test('a session finishes when every visible set is logged, and empty programme n
   session.exercises[1].sets[1].confirmed = false;
   assert.equal(everyVisibleSetLogged(session), false);
   const problems = programmeNameProblems(
-    [{ name: 'แผน', sessions: [{ name: '  ' }, { name: 'Upper A' }] }],
+    [{ name: 'Plan', sessions: [{ name: '  ' }, { name: 'Upper A' }] }],
     [{ name: '' }, { name: 'Push-up' }],
   );
   assert.equal(problems.length, 2);
-  assert.match(problems.join('\n'), /เซสชัน/);
-  assert.match(problems.join('\n'), /ท่า/);
+  assert.match(problems.join('\n'), /Session/);
+  assert.match(problems.join('\n'), /Exercise/);
 });
 
 test('JSON export records exported_at and a preview summarises the file', () => {
@@ -256,7 +256,7 @@ test('JSON export records exported_at and a preview summarises the file', () => 
 
 test('the service worker only drops this app’s caches and still returns a response if caching fails', () => {
   const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(source, /daizuke-gym-v9/);
+  assert.match(source, /daizuke-gym-v10/);
   assert.match(source, /script\.google\.com/);
   assert.match(source, /startsWith\('daizuke-gym-'\)/);
   assert.match(source, /cache\.put/);

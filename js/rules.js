@@ -463,7 +463,7 @@ export function plannedSetCount(session) {
 /**
  * A session counts as finished for the week and for history when `finished` is true.
  * Legacy logs that never stored `finished` use the 50% rule: at least half the planned sets logged.
- * `finished: false` means the user chose ทำต่อ, so it is not finished until they finish again.
+ * `finished: false` means the user chose Resume, so it is not finished until they finish again.
  * Editing a set never changes `finished`.
  */
 export function sessionCountsForWeek(session) {
@@ -476,7 +476,7 @@ export function sessionCountsForWeek(session) {
 }
 
 export function sessionHistoryStatus(session) {
-  return sessionCountsForWeek(session) ? 'จบแล้ว' : 'ยังไม่จบ';
+  return sessionCountsForWeek(session) ? 'Finished' : 'In progress';
 }
 
 export function visibleSessionExercises(session) {
@@ -524,11 +524,11 @@ export function programmeNameProblems(plans, library) {
   const problems = [];
   (plans || []).forEach((plan) => {
     (plan.sessions || []).forEach((session, index) => {
-      if (!String(session?.name || '').trim()) problems.push(`ชื่อเซสชันว่าง (ลำดับ ${index + 1} ใน ${plan.name || 'แผน'})`);
+      if (!String(session?.name || '').trim()) problems.push(`Session name is empty (item ${index + 1} in ${plan.name || 'plan'})`);
     });
   });
   (library || []).forEach((exercise, index) => {
-    if (!String(exercise?.name || '').trim()) problems.push(`ชื่อท่าว่าง (ลำดับ ${index + 1})`);
+    if (!String(exercise?.name || '').trim()) problems.push(`Exercise name is empty (item ${index + 1})`);
   });
   return problems;
 }
@@ -871,4 +871,170 @@ export function weekRangeLabel(start) {
 
 export function daysFrom(start, end) {
   return daysBetween(start, end);
+}
+
+const THAI = /[\u0E00-\u0E7F]/;
+
+export function hasThai(value) {
+  return THAI.test(String(value ?? ''));
+}
+
+function seedIndex(seed) {
+  const plans = new Map();
+  const sessions = new Map();
+  const exercises = new Map();
+  for (const plan of seed?.plans || []) {
+    plans.set(plan.id, plan);
+    for (const session of plan.sessions || []) sessions.set(session.id, session);
+  }
+  for (const exercise of seed?.exerciseLibrary || []) exercises.set(exercise.id, exercise);
+  return { plans, sessions, exercises };
+}
+
+function replaceIfDerived(current, english, aliases = []) {
+  if (current == null || current === english) return { value: current, changed: false };
+  const text = String(current);
+  if (hasThai(text) || aliases.includes(text)) return { value: english, changed: true };
+  return { value: current, changed: false };
+}
+
+/** Rewrite seeded Thai (or known old) labels from the current English programme. Notes stay. Idempotent. */
+export function localizeStoredCopy(programme, sessions, seed) {
+  const index = seedIndex(seed);
+  let changedProgramme = false;
+  const touchedSessions = [];
+  for (const version of programme?.versions || []) {
+    if (hasThai(version.rampNote) && seed?.rampNote) {
+      version.rampNote = seed.rampNote;
+      changedProgramme = true;
+    }
+    for (const plan of version.plans || []) {
+      const seedPlan = index.plans.get(plan.id);
+      if (seedPlan) {
+        const next = replaceIfDerived(plan.name, seedPlan.name);
+        if (next.changed) {
+          plan.name = next.value;
+          changedProgramme = true;
+        }
+      }
+      for (const session of plan.sessions || []) {
+        const seedSession = index.sessions.get(session.id);
+        if (!seedSession) continue;
+        const name = replaceIfDerived(session.name, seedSession.name);
+        const day = replaceIfDerived(session.dayName, seedSession.dayName);
+        if (name.changed) {
+          session.name = name.value;
+          changedProgramme = true;
+        }
+        if (day.changed) {
+          session.dayName = day.value;
+          changedProgramme = true;
+        }
+      }
+    }
+    for (const exercise of version.exerciseLibrary || []) {
+      if (applyLibraryEnglish(exercise, index.exercises.get(exercise.id))) changedProgramme = true;
+    }
+  }
+  for (const session of sessions || []) {
+    if (localizeSession(session, index)) touchedSessions.push(session);
+  }
+  return { changedProgramme, sessions: touchedSessions };
+}
+
+function applyLibraryEnglish(exercise, seedExercise) {
+  if (!seedExercise) return false;
+  let changed = false;
+  const name = replaceIfDerived(exercise.name, seedExercise.name, ['RDL']);
+  if (name.changed) {
+    exercise.name = name.value;
+    changed = true;
+  }
+  if (hasThai(exercise.coachNote)) {
+    exercise.coachNote = seedExercise.coachNote || '';
+    changed = true;
+  }
+  if ((exercise.progressionHints || []).some(hasThai)) {
+    exercise.progressionHints = (seedExercise.progressionHints || []).slice();
+    changed = true;
+  }
+  for (const variant of exercise.variants || []) {
+    const seedVariant = (seedExercise.variants || []).find((item) => item.id === variant.id);
+    if (!seedVariant) continue;
+    const next = replaceIfDerived(variant.name, seedVariant.name);
+    if (next.changed) {
+      variant.name = next.value;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function localizeSession(session, index) {
+  let changed = false;
+  const plan = index.plans.get(session.planId);
+  if (plan) {
+    const next = replaceIfDerived(session.planName, plan.name);
+    if (next.changed) {
+      session.planName = next.value;
+      changed = true;
+    }
+  }
+  const seedSession = index.sessions.get(session.sessionId);
+  if (seedSession) {
+    const name = replaceIfDerived(session.sessionName, seedSession.name);
+    const day = replaceIfDerived(session.dayName, seedSession.dayName);
+    if (name.changed) {
+      session.sessionName = name.value;
+      changed = true;
+    }
+    if (day.changed) {
+      session.dayName = day.value;
+      changed = true;
+    }
+  }
+  for (const exercise of session.exercises || []) {
+    const seedExercise = index.exercises.get(exercise.exerciseId);
+    if (!seedExercise) continue;
+    const name = replaceIfDerived(exercise.name, seedExercise.name, ['RDL']);
+    if (name.changed) {
+      exercise.name = name.value;
+      changed = true;
+    }
+    if (hasThai(exercise.coachNote)) {
+      exercise.coachNote = seedExercise.coachNote || '';
+      changed = true;
+    }
+    if ((exercise.progressionHints || []).some(hasThai)) {
+      exercise.progressionHints = (seedExercise.progressionHints || []).slice();
+      changed = true;
+    }
+    const variant = (seedExercise.variants || []).find((item) => item.id === exercise.variantId);
+    if (variant) {
+      const next = replaceIfDerived(exercise.variantName, variant.name);
+      if (next.changed) {
+        exercise.variantName = next.value;
+        changed = true;
+      }
+    }
+    for (const item of exercise.variants || []) {
+      const seedVariant = (seedExercise.variants || []).find((row) => row.id === item.id);
+      if (!seedVariant) continue;
+      const next = replaceIfDerived(item.name, seedVariant.name);
+      if (next.changed) {
+        item.name = next.value;
+        changed = true;
+      }
+    }
+    for (const set of exercise.sets || []) {
+      const setVariant = (seedExercise.variants || []).find((item) => item.id === set.variantId);
+      if (!setVariant) continue;
+      const next = replaceIfDerived(set.variantName, setVariant.name);
+      if (next.changed) {
+        set.variantName = next.value;
+        changed = true;
+      }
+    }
+  }
+  return changed;
 }

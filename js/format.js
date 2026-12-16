@@ -1,37 +1,37 @@
 export const MUSCLES = [
-  ['chest', 'อก'],
-  ['back', 'หลัง'],
-  ['quads', 'ต้นขาหน้า'],
-  ['hamstrings', 'ต้นขาหลัง'],
-  ['shoulders', 'ไหล่'],
-  ['side-delt', 'ไหล่ด้านข้าง'],
-  ['rear-delt', 'ไหล่ด้านหลัง'],
-  ['biceps', 'ไบเซป'],
-  ['triceps', 'ไตรเซป'],
-  ['calves', 'น่อง'],
-  ['glutes', 'ก้น'],
-  ['core', 'แกนกลาง'],
-  ['grip', 'แรงกำ'],
+  ['chest', 'Chest'],
+  ['back', 'Back'],
+  ['quads', 'Quads'],
+  ['hamstrings', 'Hamstrings'],
+  ['shoulders', 'Shoulders'],
+  ['side-delt', 'Side delt'],
+  ['rear-delt', 'Rear delt'],
+  ['biceps', 'Biceps'],
+  ['triceps', 'Triceps'],
+  ['calves', 'Calves'],
+  ['glutes', 'Glutes'],
+  ['core', 'Core'],
+  ['grip', 'Grip'],
 ];
 
 export const EQUIPMENT_OPTIONS = [
-  ['', 'ไม่ระบุ'],
-  ['dumbbell', 'ดัมเบล'],
-  ['barbell', 'บาร์เบล'],
-  ['machine', 'เครื่อง'],
-  ['cable', 'เคเบิล'],
-  ['bodyweight', 'น้ำหนักตัว'],
+  ['', 'Not set'],
+  ['dumbbell', 'Dumbbell'],
+  ['barbell', 'Barbell'],
+  ['machine', 'Machine'],
+  ['cable', 'Cable'],
+  ['bodyweight', 'Bodyweight'],
 ];
 
 export function loadUnit(equipment) {
-  return equipment === 'dumbbell' ? 'กก./ข้าง' : 'กก.';
+  return equipment === 'dumbbell' ? 'kg/side' : 'kg';
 }
 
 export const TRACKING_OPTIONS = [
-  ['load', 'น้ำหนัก (kg)'],
-  ['assist', 'แรงช่วย (kg)'],
-  ['reps', 'เรปอย่างเดียว'],
-  ['seconds', 'วินาที'],
+  ['load', 'Load (kg)'],
+  ['assist', 'Assistance (kg)'],
+  ['reps', 'Reps only'],
+  ['seconds', 'Seconds'],
 ];
 
 const MUSCLE_NAME = Object.fromEntries(MUSCLES);
@@ -48,38 +48,38 @@ export function fmt(value) {
 }
 
 export function rangeText(min, max, tracking) {
-  const unit = tracking === 'seconds' ? ' วิ' : '';
+  const unit = tracking === 'seconds' ? ' s' : '';
   if (min === max) return `${min}${unit}`;
   return `${min}–${max}${unit}`;
 }
 
 export function formatPerformed(set, tracking, equipment) {
-  const unit = equipment === 'dumbbell' ? 'กก./ข้าง' : 'kg';
+  const unit = equipment === 'dumbbell' ? 'kg/side' : 'kg';
   if (tracking === 'load') return `${fmt(set.loadKg)} ${unit} × ${fmt(set.reps)}`;
-  if (tracking === 'assist') return `ช่วย ${fmt(set.assistKg)} kg × ${fmt(set.reps)}`;
-  if (tracking === 'seconds') return `${fmt(set.seconds)} วิ`;
-  return `${fmt(set.reps)} เรป`;
+  if (tracking === 'assist') return `assist ${fmt(set.assistKg)} kg × ${fmt(set.reps)}`;
+  if (tracking === 'seconds') return `${fmt(set.seconds)} s`;
+  return `${fmt(set.reps)} reps`;
 }
 
 export function targetText(target) {
   const range = target.repsMin === target.repsMax
     ? String(target.repsMin)
     : `${target.repsMin}–${target.repsMax}`;
-  const unit = target.tracking === 'seconds' ? 'วินาที' : 'เรป';
-  if (target.reason === 'first') return `กรอบ ${range} ${unit}`;
-  if (target.reason === 'add-load') return `${fmt(target.loadKg)} kg · เริ่มที่ ${target.repsMin} เรป`;
-  if (target.reason === 'reduce-assist') return `แรงช่วย ${fmt(target.assistKg)} kg · เริ่มที่ ${target.repsMin} เรป`;
-  if (target.reason === 'assist-floor') return 'แรงช่วย 0 kg · เพิ่มเรปในกรอบ ' + range;
-  if (target.tracking === 'load' && target.loadKg != null) return `${fmt(target.loadKg)} kg · เพิ่มเรปในกรอบ ${range}`;
-  if (target.tracking === 'assist' && target.assistKg != null) return `แรงช่วย ${fmt(target.assistKg)} kg · เพิ่มเรปในกรอบ ${range}`;
-  if (target.reason === 'add-difficulty' && target.nextSeconds != null) return `เป้าครั้งหน้า ${target.nextSeconds} วิ`;
-  if (target.reason === 'top-hold') return `ถึงบนกรอบแล้ว · ${range} ${unit}`;
-  if (target.tracking === 'seconds') return `เพิ่มเวลาในกรอบ ${range} วินาที`;
-  return `เพิ่มเรปในกรอบ ${range}`;
+  const unit = target.tracking === 'seconds' ? 'seconds' : 'reps';
+  if (target.reason === 'first') return `range ${range} ${unit}`;
+  if (target.reason === 'add-load') return `${fmt(target.loadKg)} kg · start at ${target.repsMin} reps`;
+  if (target.reason === 'reduce-assist') return `assist ${fmt(target.assistKg)} kg · start at ${target.repsMin} reps`;
+  if (target.reason === 'assist-floor') return 'assist 0 kg · add reps in range ' + range;
+  if (target.tracking === 'load' && target.loadKg != null) return `${fmt(target.loadKg)} kg · add reps in range ${range}`;
+  if (target.tracking === 'assist' && target.assistKg != null) return `assist ${fmt(target.assistKg)} kg · add reps in range ${range}`;
+  if (target.reason === 'add-difficulty' && target.nextSeconds != null) return `next target ${target.nextSeconds} s`;
+  if (target.reason === 'top-hold') return `top of range · ${range} ${unit}`;
+  if (target.tracking === 'seconds') return `add time in range ${range} seconds`;
+  return `add reps in range ${range}`;
 }
 
 export function lastTimeText(item, tracking, equipment) {
-  if (!item) return 'ยังไม่มีประวัติ';
+  if (!item) return 'No history yet';
   return item.sets.map((set) => formatPerformed(set, tracking, equipment)).join(' · ');
 }
 
@@ -94,14 +94,14 @@ export function signedKg(value) {
   if (value == null) return '—';
   const n = Number(value);
   const text = (Math.round(Math.abs(n) * 10) / 10).toString();
-  if (n > 0) return `+${text} กก.`;
-  if (n < 0) return `−${text} กก.`;
-  return '0 กก.';
+  if (n > 0) return `+${text} kg`;
+  if (n < 0) return `−${text} kg`;
+  return '0 kg';
 }
 
 export function chartCaption(tracking, equipment) {
-  if (tracking === 'assist') return 'แรงช่วย (กก.) — ยิ่งต่ำยิ่งดี';
-  if (tracking === 'seconds') return 'วินาทีสูงสุด';
-  if (tracking === 'reps') return 'เรปสูงสุด';
-  return equipment === 'dumbbell' ? 'น้ำหนักสูงสุด (กก./ข้าง)' : 'น้ำหนักสูงสุด (กก.)';
+  if (tracking === 'assist') return 'Assistance (kg) — lower is better';
+  if (tracking === 'seconds') return 'Best seconds';
+  if (tracking === 'reps') return 'Best reps';
+  return equipment === 'dumbbell' ? 'Best load (kg/side)' : 'Best load (kg)';
 }

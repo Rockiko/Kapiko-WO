@@ -32,32 +32,32 @@ export function nutritionTargetOn(versions, isoDate) {
   })[0];
 }
 
-export function validateNutritionVersion(version, label = 'เป้าอาหาร') {
+export function validateNutritionVersion(version, label = 'Food target') {
   const problems = [];
-  if (!version || typeof version !== 'object') return [`${label} ไม่ใช่ข้อมูล`];
+  if (!version || typeof version !== 'object') return [`${label} is not an object`];
   if (typeof version.effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(version.effectiveFrom)) {
-    problems.push(`${label}: วันที่มีผลไม่ถูกต้อง`);
+    problems.push(`${label}: effective date is not valid`);
   }
   const finite = (key, name) => {
     const value = version[key];
     const number = Number(value);
-    if (!Number.isFinite(number)) problems.push(`${label}: ${name} ต้องเป็นตัวเลข`);
-    else if (number < 0) problems.push(`${label}: ${name} ติดลบไม่ได้`);
+    if (!Number.isFinite(number)) problems.push(`${label}: ${name} must be a number`);
+    else if (number < 0) problems.push(`${label}: ${name} cannot be negative`);
     return number;
   };
-  finite('trainingKcal', 'แคลอรีวันฝึก');
-  finite('restKcal', 'แคลอรีวันพัก');
-  const protein = finite('proteinG', 'โปรตีน');
-  const floor = finite('proteinOnTargetG', 'โปรตีนขั้นต่ำ');
+  finite('trainingKcal', 'training calories');
+  finite('restKcal', 'rest calories');
+  const protein = finite('proteinG', 'protein');
+  const floor = finite('proteinOnTargetG', 'protein minimum');
   if (Number.isFinite(protein) && Number.isFinite(floor) && floor > protein) {
-    problems.push(`${label}: โปรตีนขั้นต่ำมากกว่าเป้า`);
+    problems.push(`${label}: protein minimum is above the target`);
   }
-  const fatMin = finite('fatMinG', 'ไขมันต่ำ');
-  const fatMax = finite('fatMaxG', 'ไขมันสูง');
-  if (Number.isFinite(fatMin) && Number.isFinite(fatMax) && fatMin > fatMax) problems.push(`${label}: ช่วงไขมันสลับกัน`);
-  const fibreMin = finite('fibreMinG', 'ไฟเบอร์ต่ำ');
-  const fibreMax = finite('fibreMaxG', 'ไฟเบอร์สูง');
-  if (Number.isFinite(fibreMin) && Number.isFinite(fibreMax) && fibreMin > fibreMax) problems.push(`${label}: ช่วงไฟเบอร์สลับกัน`);
+  const fatMin = finite('fatMinG', 'fat low');
+  const fatMax = finite('fatMaxG', 'fat high');
+  if (Number.isFinite(fatMin) && Number.isFinite(fatMax) && fatMin > fatMax) problems.push(`${label}: fat range is reversed`);
+  const fibreMin = finite('fibreMinG', 'fibre low');
+  const fibreMax = finite('fibreMaxG', 'fibre high');
+  if (Number.isFinite(fibreMin) && Number.isFinite(fibreMax) && fibreMin > fibreMax) problems.push(`${label}: fibre range is reversed`);
   return problems;
 }
 
@@ -189,7 +189,7 @@ export function productFromOff(json) {
   const tags = product.allergens_tags || [];
   const shellfish = tags.some((tag) => /crustaceans|molluscs/.test(String(tag)));
   return {
-    name: product.product_name_th || product.product_name || 'ไม่ทราบชื่อ',
+    name: product.product_name || product.product_name_en || 'Unknown food',
     kcal: num('energy-kcal'),
     proteinG: num('proteins'),
     carbsG: num('carbohydrates'),

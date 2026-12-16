@@ -6,7 +6,7 @@ function escapeText(value) {
   }[char]));
 }
 
-export function lineChartSvg(series, { aria = 'กราฟ', width = 340, height = 150 } = {}) {
+export function lineChartSvg(series, { aria = 'Chart', width = 340, height = 150 } = {}) {
   const usable = (series || [])
     .map((item) => ({
       ...item,

@@ -41,8 +41,8 @@ async function typeAllFields(page, delay, settleMs = 0) {
   await typeKeepingFocus(load, '22.5', delay, settleMs);
 
   await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'ของฉัน' }).click();
-  await page.getByRole('link', { name: 'เพิ่มอาหาร' }).click();
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await page.getByRole('link', { name: 'Add food' }).click();
   await typeKeepingFocus(page.locator('[data-edit="food-kcal"]'), '2300', delay, settleMs);
 
   await page.getByTestId('nav-settings').click();
@@ -79,8 +79,8 @@ test('typing keeps focus while a mocked sheet sync runs', async ({ page }) => {
 
   await typeAllFields(page, TYPE_DELAY, DEBOUNCE_MS + 400);
 
-  await expect(page.getByTestId('sync-pending')).toHaveText('ค้างส่ง 0 รายการ');
-  await expect(page.getByTestId('sync-status')).not.toContainText('ยังไม่เคย');
+  await expect(page.getByTestId('sync-pending')).toHaveText('0 waiting');
+  await expect(page.getByTestId('sync-status')).not.toContainText('Never');
   await expect(page.locator('[data-edit="setting-load"]')).toBeFocused();
   await expect(page.locator('[data-edit="setting-load"]')).toHaveValue('15');
 });
