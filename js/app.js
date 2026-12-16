@@ -82,15 +82,61 @@ let syncTimer = null;
 let syncAttempt = 0;
 let syncing = false;
 let syncAgain = false;
+let renderAfterFocus = false;
 
 function syncReady() {
   return Boolean(state.sync?.url && state.sync?.token);
 }
 
+function syncDelay(delay) {
+  const override = globalThis.__daizukeSyncDebounceMs;
+  return Number.isFinite(override) && override >= 0 ? override : delay;
+}
+
 function scheduleSync(delay = SYNC_DEBOUNCE_MS) {
   if (!syncReady() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { flushSync(); }, delay);
+  syncTimer = setTimeout(() => { flushSync(); }, syncDelay(delay));
+}
+
+function typingField() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return false;
+  const tag = el.tagName;
+  if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+  const app = document.getElementById('app');
+  return Boolean(app && app.contains(el));
+}
+
+function formatSyncWhen(iso) {
+  if (!iso) return 'ยังไม่เคย';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return `${formatThai(day)} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function paintSyncStatus() {
+  const status = document.querySelector('[data-testid="sync-status"]');
+  const pending = document.querySelector('[data-testid="sync-pending"]');
+  const error = document.querySelector('[data-testid="sync-error"]');
+  if (status) status.textContent = `ซิงก์ล่าสุด: ${formatSyncWhen(state.sync?.lastOkAt)}`;
+  if (pending) pending.textContent = `ค้างส่ง ${state.syncPending || 0} รายการ`;
+  if (error) {
+    error.textContent = state.sync?.lastError || '';
+    error.classList.toggle('warn', Boolean(state.sync?.lastError));
+  }
+}
+
+/** Background work must not replace #app while a field is focused. */
+function renderBackground() {
+  if (typingField()) {
+    renderAfterFocus = true;
+    paintSyncStatus();
+    return;
+  }
+  renderAfterFocus = false;
+  render();
 }
 
 async function refreshPending() {
@@ -129,7 +175,7 @@ async function flushSync() {
   } finally {
     syncing = false;
     await refreshPending();
-    if (state.ready) render();
+    if (state.ready) renderBackground();
   }
 }
 
@@ -167,7 +213,7 @@ async function uploadEverything() {
   } finally {
     syncing = false;
     await refreshPending();
-    render();
+    renderBackground();
   }
   if (state.syncPending) scheduleSync(0);
 }
@@ -202,7 +248,7 @@ function refreshClock() {
       render();
     },
   };
-  render();
+  renderBackground();
 }
 
 function focusNextSet(log, slotId, setNo) {
@@ -322,6 +368,7 @@ function initEditor() {
 }
 
 function render() {
+  renderAfterFocus = false;
   try {
     if (state.ready && !state.error) {
       derive();
@@ -372,7 +419,7 @@ async function persistSync(partial) {
   scheduleSync(SYNC_DEBOUNCE_MS);
 }
 
-async function saveBodyField(date, field, value) {
+async function saveBodyField(date, field, value, { renderNow = false } = {}) {
   const current = state.body.find((item) => item.date === date) || {
     date, bodyWeightKg: null, waistCm: null, chestCm: null, armCm: null, thighCm: null,
   };
@@ -380,14 +427,15 @@ async function saveBodyField(date, field, value) {
   try {
     await db.putBody(next);
   } catch {
-    showError('บันทึกร่างกายไม่สำเร็จ');
+    state.toast = 'บันทึกร่างกายไม่สำเร็จ';
+    renderBackground();
     return;
   }
   const index = state.body.findIndex((item) => item.date === date);
   if (index >= 0) state.body[index] = next;
   else state.body.push(next);
   flash('บันทึกแล้ว');
-  render();
+  if (renderNow) renderBackground();
 }
 
 function flash(message) {
@@ -517,7 +565,8 @@ function draftNumber(draft, key, value) {
   }
   const number = parseNum(value);
   if (number != null && number < 0) {
-    showError(`ฟิลด์ ${key} ติดลบไม่ได้`);
+    state.toast = `ฟิลด์ ${key} ติดลบไม่ได้`;
+    renderBackground();
     return;
   }
   draft[key] = number;
@@ -613,11 +662,17 @@ function applyEdit(el, { renderNow }) {
     } else if (key === 'setting-load') {
       const n = parseNum(value);
       if (n != null && n >= 0) saveSettings({ loadStepKg: n });
-      else if (n != null) showError('ตั้งค่า loadStepKg ติดลบไม่ได้');
+      else if (n != null) {
+        state.toast = 'ตั้งค่า loadStepKg ติดลบไม่ได้';
+        renderBackground();
+      }
     } else if (key === 'setting-assist') {
       const n = parseNum(value);
       if (n != null && n >= 0) saveSettings({ assistStepKg: n });
-      else if (n != null) showError('ตั้งค่า assistStepKg ติดลบไม่ได้');
+      else if (n != null) {
+        state.toast = 'ตั้งค่า assistStepKg ติดลบไม่ได้';
+        renderBackground();
+      }
     } else if (key === 'setting-rest') {
       const n = Math.round(parseNum(value) || 0);
       if (n >= 15 && n <= 600) saveSettings({ restSeconds: n });
@@ -638,7 +693,7 @@ function applyEdit(el, { renderNow }) {
       'body-arm': 'armCm',
       'body-thigh': 'thighCm',
     };
-    void saveBodyField(state.bodyDate || todayISO(), bodyFields[key], parseNum(value));
+    void saveBodyField(state.bodyDate || todayISO(), bodyFields[key], parseNum(value), { renderNow });
     return;
   }
   const editor = state.editor;
@@ -899,7 +954,7 @@ async function onClick(event) {
       await postSync(state.sync.url, state.sync.token, { ping: true });
       state.sync.lastError = '';
       flash('เชื่อมต่อได้');
-      render();
+      renderBackground();
     } catch (error) {
       state.sync.lastError = error?.message || 'ซิงก์ไม่สำเร็จ';
       showError(state.sync.lastError);
@@ -1504,7 +1559,7 @@ async function lookupBarcode(code) {
     const product = productFromOff(json);
     if (!product || product.kcal == null) {
       state.barcodeMessage = 'ไม่พบข้อมูล ใส่แคลอรีและโปรตีนเอง';
-      render();
+      renderBackground();
       return;
     }
     state.foodDraft = { ...ensureFoodDraft(), ...product, barcode: cleaned };
@@ -1512,7 +1567,7 @@ async function lookupBarcode(code) {
   } catch {
     state.barcodeMessage = 'ค้นไม่สำเร็จ ใส่แคลอรีและโปรตีนเอง';
   }
-  render();
+  renderBackground();
 }
 
 async function startBarcodeScan() {
@@ -1526,7 +1581,7 @@ async function startBarcodeScan() {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     state.scanStream = stream;
     state.scanning = true;
-    render();
+    renderBackground();
     const video = document.querySelector('[data-testid="barcode-video"]');
     if (!video) return;
     video.srcObject = stream;
@@ -1549,7 +1604,7 @@ async function startBarcodeScan() {
   } catch {
     stopScan();
     state.barcodeMessage = 'เปิดกล้องไม่ได้ พิมพ์ตัวเลขบาร์โค้ด';
-    render();
+    renderBackground();
   }
 }
 
@@ -1725,7 +1780,17 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   state.installEvent = event;
-  render();
+  renderBackground();
+});
+
+document.addEventListener('focusout', () => {
+  if (!renderAfterFocus) return;
+  setTimeout(() => {
+    if (!renderAfterFocus) return;
+    if (typingField()) return;
+    renderAfterFocus = false;
+    render();
+  }, 40);
 });
 
 document.addEventListener('visibilitychange', () => {

@@ -1,4 +1,4 @@
-const CACHE = 'daizuke-gym-v8';
+const CACHE = 'daizuke-gym-v9';
 const FILES = [
   './',
   './index.html',
