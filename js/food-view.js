@@ -76,7 +76,7 @@ function foodHome(state) {
     </div>
     <div class="food-actions">
       <a class="primary" href="#/food/barcode">Scan barcode</a>
-      <a class="ghost linkish" href="#/food/ingredients">Find ingredients</a>
+      <a class="ghost linkish" href="#/food/ingredients">Search food</a>
       <a class="ghost linkish" href="#/food/foods">My foods</a>
       <a class="ghost linkish" href="#/food/quick">Quick add</a>
     </div>
@@ -151,9 +151,22 @@ function quickForm(state) {
     <button type="button" class="primary" data-action="save-quick">Log this meal</button>`;
 }
 
-export function ingredientResults(query = '', portions = {}) {
+export function ingredientResults(query = '', portions = {}, foods = []) {
+  const normalize = (text) => String(text ?? '').normalize('NFKC').toLowerCase().trim();
+  const term = normalize(query);
+  const tokens = term.split(/\s+/);
+  const saved = term ? foods.filter((item) => tokens.every((token) => normalize(item.name).includes(token))).slice(0, 8) : [];
   const matches = searchIngredients(query);
-  return matches.map((item) => `<article class="card ingredient-card">
+  const myFoods = saved.length ? `<h2>My foods</h2>${saved.map((food) => `<article class="card">
+    <strong>${esc(food.name)}</strong>
+    <p class="hint">${esc(fmt(food.kcal))} kcal · ${food.basis === '100g' ? '100 g' : 'saved portion'}</p>
+    <div class="meals">${[0.5, 1, 2].map((multiplier) => `<button type="button" data-action="log-food" data-food-id="${esc(food.id)}" data-multiplier="${multiplier}">${multiplier}×</button>`).join('')}</div>
+  </article>`).join('')}` : '';
+  const generic = matches.length ? '<h2>Common foods</h2>' : '';
+  if (!myFoods && !matches.length) {
+    return '<p class="empty">Not in your saved foods or the offline catalogue. For packaged food, scan the barcode. For anything else, enter the label once and save to My foods.</p>';
+  }
+  return myFoods + generic + matches.map((item) => `<article class="card ingredient-card">
     <strong>${esc(item.name)}</strong><p class="hint">${esc(item.nameTh)} · ${esc(fmt(item.kcal))} kcal per 100 g</p>
     <p class="hint">Protein ${esc(fmt(item.proteinG))} g · Carbs ${esc(fmt(item.carbsG))} g · Fat ${esc(fmt(item.fatG))} g · Fibre ${esc(fmt(item.fibreG))} g</p>
     <div class="ingredient-portion">
@@ -162,18 +175,21 @@ export function ingredientResults(query = '', portions = {}) {
       </label>
       <button class="ghost" type="button" data-action="log-ingredient" data-ingredient-id="${esc(item.id)}">Log ingredient</button>
     </div>
-  </article>`).join('') || '<p class="empty">No match. Try a different name, or use Quick add.</p>';
+  </article>`).join('');
 }
 
 function ingredientsScreen(state) {
   const query = state.ingredientQuery || '';
-  return `<header class="screen-head"><a class="back" href="#/food">Food</a><h1>Find ingredients</h1></header>
-    <label class="field">Search ingredients
-      <input type="search" data-edit="ingredient-search" value="${esc(query)}" placeholder="Chicken, ข้าว, ไข่">
+  return `<header class="screen-head"><a class="back" href="#/food">Food</a><h1>Search food</h1></header>
+    <label class="field">Search by name
+      <input type="search" data-edit="ingredient-search" value="${esc(query)}" placeholder="Chicken, ข้าว, ขนมปัง">
     </label>
-    <p class="hint">Generic estimates per 100 g from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. Match raw or cooked to how you weighed it.</p>
-    <div data-ingredient-results>${ingredientResults(query, state.ingredientPortions)}</div>
-    <a class="ghost linkish" href="#/food/quick">Add something else</a>`;
+    <p class="hint">Offline common foods use estimates per 100 g from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. This is not a live search of USDA.</p>
+    <div data-ingredient-results>${ingredientResults(query, state.ingredientPortions, state.foods)}</div>
+    <div class="food-actions">
+      <a class="ghost linkish" href="#/food/barcode">Scan barcode</a>
+      <a class="ghost linkish" href="#/food/new">Save a new food</a>
+    </div>`;
 }
 
 function barcodeForm(state) {
@@ -186,7 +202,7 @@ function barcodeForm(state) {
     <div class="food-actions">
       ${state.scanning ? '<button class="ghost food-action" type="button" data-action="stop-scan">Stop camera</button>'
         : '<button class="primary food-action" type="button" data-action="start-scan">Scan with camera</button>'}
-      <a class="ghost linkish" href="#/food/ingredients">Find ingredients</a>
+      <a class="ghost linkish" href="#/food/ingredients">Search food</a>
     </div>
     <details ${draft.barcode ? 'open' : ''}>
       <summary>Enter barcode manually</summary>

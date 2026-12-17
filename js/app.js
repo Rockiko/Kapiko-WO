@@ -332,6 +332,11 @@ function ensureDraft(sessionDefId) {
 
 function prepareToday() {
   const date = state.ctx.date;
+  if (state.ctx.week === 0) {
+    state.openLogId = null;
+    state.ephemeral = null;
+    return;
+  }
   const scheduled = sessionForWeekday(state.ctx.plan, state.ctx.weekday);
   if (state.openLogId) {
     const open = logById(state.openLogId);
@@ -475,6 +480,38 @@ async function saveSettings(partial) {
   await enqueue(() => db.kvSet('settings', state.settings));
 }
 
+async function commitStartDate() {
+  const date = state.startDateDraft;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    state.startDateStatus = 'Choose a start date first.';
+    renderBackground();
+    return;
+  }
+  if (state.savingStartDate) return;
+  state.savingStartDate = true;
+  try {
+    await enqueue(async () => {
+      const previous = state.settings;
+      await db.kvSet('settings', { ...previous, startDate: date });
+      state.settings = { ...state.settings, startDate: date };
+    });
+  } catch {
+    state.startDateStatus = 'Could not save the start date. Your previous date is unchanged.';
+    renderBackground();
+    return;
+  } finally {
+    state.savingStartDate = false;
+  }
+  state.startDateDraft = null;
+  state.weekCursor = todayISO();
+  if (state.ephemeral) {
+    if (state.openLogId === state.ephemeral.id) state.openLogId = null;
+    state.ephemeral = null;
+  }
+  state.startDateStatus = `Start date saved: ${formatThai(date)}`;
+  render();
+}
+
 function draftPlan() {
   return state.editor?.plans.find((plan) => plan.id === state.editor.planId) || null;
 }
@@ -593,26 +630,13 @@ function applyEdit(el, { renderNow }) {
     if (renderNow) render();
     return;
   }
-  if (key === 'band-low' || key === 'band-high') {
-    const muscle = el.dataset.muscle;
-    const n = parseNum(value);
-    if (!muscle || n == null || n < 0) return;
-    const bands = { ...(state.settings.muscleBands || {}) };
-    const current = bands[muscle] || { low: state.settings.muscleLow ?? 8, high: state.settings.muscleHigh ?? 20 };
-    bands[muscle] = { ...current, [key === 'band-low' ? 'low' : 'high']: n };
-    saveSettings({ muscleBands: bands });
-    return;
-  }
-  if (key === 'setting-muscle-low' || key === 'setting-muscle-high') {
-    const n = parseNum(value);
-    if (n != null && n > 0) saveSettings({ [key === 'setting-muscle-low' ? 'muscleLow' : 'muscleHigh']: n });
-    return;
-  }
   if (food.edit(el, key, value)) return;
+  if (key === 'setting-start-draft') {
+    if (state.startDateDraft != null) state.startDateDraft = value;
+    return;
+  }
   if (key.startsWith('setting-')) {
-    if (key === 'setting-start') {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) saveSettings({ startDate: value });
-    } else if (key === 'setting-load') {
+    if (key === 'setting-load') {
       const n = parseNum(value);
       if (n != null && n >= 0) saveSettings({ loadStepKg: n });
       else if (n != null) {
@@ -630,7 +654,6 @@ function applyEdit(el, { renderNow }) {
       const n = Math.round(parseNum(value) || 0);
       if (n >= 15 && n <= 600) saveSettings({ restSeconds: n });
     }
-    if (renderNow && key === 'setting-start') render();
     return;
   }
   if (key === 'body-date') {
@@ -730,6 +753,33 @@ async function onClick(event) {
   if (!button) return;
   if (button.tagName === 'A') return;
   const action = button.dataset.action;
+  if (action === 'toggle-training-defaults') {
+    state.trainingDefaultsOpen = !state.trainingDefaultsOpen;
+    render();
+    return;
+  }
+  if (action === 'edit-start-date') {
+    state.startDateDraft = state.settings.startDate;
+    state.startDateStatus = '';
+    render();
+    return;
+  }
+  if (action === 'next-monday-start') {
+    const today = todayISO();
+    state.startDateDraft = addDays(today, 8 - weekdayMon1(today));
+    render();
+    return;
+  }
+  if (action === 'cancel-start-date') {
+    state.startDateDraft = null;
+    state.startDateStatus = '';
+    render();
+    return;
+  }
+  if (action === 'save-start-date') {
+    await commitStartDate();
+    return;
+  }
   if (action === 'close-sheet' || action === 'confirm-no') {
     state.sheet = null;
     state.confirm = null;

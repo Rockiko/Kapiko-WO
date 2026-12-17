@@ -74,7 +74,7 @@ test('saved barcodes work offline and do not create duplicates', async ({ page, 
 test('320px layout, Thai ingredient search and offline gram logging', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/#/food');
-  await expect(page.getByRole('link', { name: 'Find ingredients' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Search food' })).toBeVisible();
   expect(await page.locator('.food-actions > a').evaluateAll((links) => links.every((link) =>
     link.scrollWidth <= link.clientWidth && link.scrollHeight <= link.clientHeight
     && link.getBoundingClientRect().height >= 48))).toBe(true);
@@ -83,7 +83,7 @@ test('320px layout, Thai ingredient search and offline gram logging', async ({ p
     button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight)).toBe(true);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
-  await page.getByRole('link', { name: 'Find ingredients' }).click();
+  await page.getByRole('link', { name: 'Search food' }).click();
   const input = page.getByRole('searchbox');
   await input.fill('ข้าวสวย');
   await expect(input).toBeFocused();
@@ -96,4 +96,21 @@ test('320px layout, Thai ingredient search and offline gram logging', async ({ p
   await page.getByRole('button', { name: 'Log ingredient' }).click();
   await expect(page.getByTestId('food-log')).toContainText('195 kcal');
   await expect(page.locator('.food-nutrients')).toContainText('Fibre');
+});
+
+test('Thai bread search and saved food share one offline search screen', async ({ page, context }) => {
+  await page.goto('/#/food/ingredients');
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await page.evaluate(async () => (await import('/js/db.js')).putFood({
+    id: 'bread-saved', name: 'ขนมปังร้านโปรด', kcal: 150, proteinG: 6,
+  }));
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('searchbox').fill('ขนมปัง');
+  await expect(page.getByText('ขนมปังร้านโปรด', { exact: true })).toBeVisible();
+  await expect(page.getByText('White sandwich bread', { exact: true })).toBeVisible();
+  await expect(page.getByText('Whole-wheat bread', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '1×', exact: true }).click();
+  await expect(page.getByTestId('food-log')).toContainText('ขนมปังร้านโปรด');
 });

@@ -31,7 +31,7 @@ export function createFoodController({ state, db, render, renderBackground, flas
       if ((state.ingredientQuery || '') === value) return true;
       state.ingredientQuery = value;
       const results = document.querySelector('[data-ingredient-results]');
-      if (results) results.innerHTML = ingredientResults(value, state.ingredientPortions);
+      if (results) results.innerHTML = ingredientResults(value, state.ingredientPortions, state.foods);
       return true;
     }
     const field = /^(?:food|quick|barcode)-(name|kcal|protein|carbs|fat|fibre|shellfish|code|grams)$/.exec(key)?.[1];

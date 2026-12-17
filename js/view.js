@@ -268,7 +268,7 @@ function todayScreen(state) {
       </aside>`
     : '';
   const ramp = ctx.ramp
-    ? `<p class="ramp-note" data-testid="ramp-note"><strong data-testid="ramp-badge">Ramp-in</strong> ${esc(RAMP_NOTE)}<span>Stop every set with 2–3 reps in reserve</span></p>`
+    ? `<p class="ramp-note" data-testid="ramp-note"><strong data-testid="ramp-badge">Ramp-in</strong> ${esc(RAMP_NOTE)}</p>`
     : '';
   const weekLabel = ctx.week > 0 ? `Week ${ctx.week}` : 'Before the programme starts';
   const head = `<header class="screen-head">
@@ -282,6 +282,13 @@ function todayScreen(state) {
       </div>
     </header>`;
 
+  if (ctx.week === 0) {
+    return `${head}${reminder}<section class="panel pre-start" data-testid="programme-pre-start">
+      <h2>Programme starts on ${esc(formatThai(ctx.startDate))}</h2>
+      <p class="hint">Week 1 starts on that date. Your previous workouts are still in History.</p>
+      <a class="big-link" href="#/settings">Change start date</a>
+    </section>`;
+  }
   if (!plan) {
     return `${head}${reminder}<p class="empty">No active plan</p>`;
   }
@@ -505,17 +512,13 @@ function weekScreen(state) {
   const avgEnd = end < state.ctx.date ? end : state.ctx.date;
   const avg = rollingAverage(state.body, avgEnd, 'bodyWeightKg', 7);
   const change = weeklyWeightChange(state.body, cursor < state.settings.startDate ? state.settings.startDate : cursor, state.settings.startDate);
-  const low = Number(state.settings.muscleLow ?? 8);
-  const high = Number(state.settings.muscleHigh ?? 20);
   const planned = plannedMuscleSets(active.plan, version?.exerciseLibrary || [], Math.max(week, 1), version?.rampInWeeks ?? 2);
   const adherence = adherenceWarnings(counts, planned);
   const rows = ordered.length
     ? ordered.map((id) => {
       const count = counts[id] || 0;
-      const band = state.settings.muscleBands?.[id] || { low, high };
-      const short = adherence.warn && adherence.under.some((item) => item.id === id);
-      const mark = short ? ' · below plan' : '';
-      return `<li><span>${esc(muscleName(id))}${mark}<small>band ${esc(band.low)}–${esc(band.high)}</small></span><strong>${fmtSets(count)}</strong></li>`;
+      const target = week > 0 ? (planned[id] || 0) : 0;
+      return `<li><span>${esc(muscleName(id))}</span><strong>${fmtSets(count)}${target ? ` / ${fmtSets(target)}` : ''}</strong></li>`;
     }).join('')
     : '<li class="empty">No confirmed sets this week</li>';
   const title = week > 0 ? `Week ${week}` : 'Before the programme';
@@ -543,7 +546,7 @@ function weekScreen(state) {
       <p class="stat-sub">vs previous week ${esc(signedKg(change))}</p>
     </section>
     <section class="panel">
-      <h2>Hard sets by muscle</h2>
+      <h2>Sets by muscle</h2><p class="hint">Logged / planned · calculated from your workout plan</p>
       <ul class="muscles">${rows}</ul>
     </section>`;
 }
@@ -641,7 +644,24 @@ function settingsScreen(state) {
       : 'Asking';
   return `<header class="screen-head"><p class="brand">Daizuke</p><h1>Settings</h1></header>
     <section class="panel">
-      <h2>Training defaults</h2>
+      <h2>Programme start date</h2>
+      <p class="dayline" data-testid="programme-start-date">${esc(formatThai(state.settings.startDate))}</p>
+      ${state.startDateStatus ? `<p class="hint" role="status" data-testid="start-date-status">${esc(state.startDateStatus)}</p>` : ''}
+      ${state.startDateDraft != null ? `
+        <label class="field">Choose a date
+          <input type="date" data-edit="setting-start-draft" value="${esc(state.startDateDraft)}">
+        </label>
+        <div class="food-actions">
+          <button type="button" class="ghost" data-action="next-monday-start">Next Monday</button>
+          <button type="button" class="ghost" data-action="cancel-start-date">Cancel</button>
+        </div>
+        <button type="button" class="primary" data-action="save-start-date">Save start date</button>
+        <p class="hint">Changes Week 1 only. Your workout days and history stay the same.</p>`
+      : '<button type="button" class="ghost" data-action="edit-start-date">Change start date</button>'}
+    </section>
+    <section class="panel training-defaults">
+      <button type="button" class="ghost" data-action="toggle-training-defaults" aria-expanded="${!!state.trainingDefaultsOpen}">Training defaults</button>
+      ${state.trainingDefaultsOpen ? `
       <label class="field">Starting load step (kg)
         <input inputmode="decimal" data-edit="setting-load" value="${esc(state.settings.loadStepKg)}">
       </label>
@@ -651,24 +671,7 @@ function settingsScreen(state) {
       <label class="field">Starting rest (seconds)
         <input inputmode="numeric" data-edit="setting-rest" value="${esc(state.settings.restSeconds)}">
       </label>
-      <label class="field">Programme start date
-        ${thaiDateField('setting-start', state.settings.startDate)}
-      </label>
-      <label class="field">Sets per muscle, below this is low
-        <input inputmode="decimal" data-edit="setting-muscle-low" value="${numValue(state.settings.muscleLow ?? 8)}">
-      </label>
-      <label class="field">Sets per muscle, above this is high
-        <input inputmode="decimal" data-edit="setting-muscle-high" value="${numValue(state.settings.muscleHigh ?? 20)}">
-      </label>
-      <p class="hint">These numbers are only a reference band. The weekly warning compares logged sets with what the plan prescribes that week.</p>
-      ${MUSCLES.map(([id, label]) => {
-        const band = state.settings.muscleBands?.[id] || { low: state.settings.muscleLow ?? 8, high: state.settings.muscleHigh ?? 20 };
-        return `<div class="inline-step"><span>${label}</span>
-          <input inputmode="decimal" aria-label="${label} low" data-edit="band-low" data-muscle="${id}" value="${numValue(band.low)}">
-          <input inputmode="decimal" aria-label="${label} high" data-edit="band-high" data-muscle="${id}" value="${numValue(band.high)}">
-        </div>`;
-      }).join('')}
-      <p class="hint">Week 1 starts on this date and lasts 7 days. It should be a Monday.</p>
+      ` : ''}
     </section>
     <section class="panel">
       <h2>Programme</h2>
@@ -762,8 +765,8 @@ function programmeScreen(state) {
           <strong>${esc(item.name)}</strong>
           <small>${item.plannedSessions} sessions/week</small>
           <div class="row-actions">
-            <button type="button" data-action="switch-plan" data-plan-id="${esc(item.id)}" data-scope="week">This week</button>
-            <button type="button" data-action="switch-plan" data-plan-id="${esc(item.id)}" data-scope="forward">From now on</button>
+            <button type="button" class="ghost" data-action="switch-plan" data-plan-id="${esc(item.id)}" data-scope="week">This week</button>
+            <button type="button" class="ghost" data-action="switch-plan" data-plan-id="${esc(item.id)}" data-scope="forward">From now on</button>
           </div>
         </div>`).join('')}
       </div>
@@ -781,6 +784,7 @@ function programmeScreen(state) {
       </label>
       <button type="button" class="primary" data-action="save-programme">Save as a new version</button>
       <button type="button" class="ghost" data-action="discard-programme">Discard unsaved edits</button>
+      <a class="ghost linkish close-editor" href="#/settings">Back to Settings</a>
     </div>`;
 }
 
@@ -986,8 +990,8 @@ function plansSheet(state) {
         <strong>${esc(plan.name)}</strong>
         <small>${plan.plannedSessions} sessions/week${plan.id === state.ctx.plan?.id ? ' · in use' : ''}</small>
         <div class="row-actions">
-          <button type="button" data-action="switch-plan" data-plan-id="${esc(plan.id)}" data-scope="week">This week</button>
-          <button type="button" data-action="switch-plan" data-plan-id="${esc(plan.id)}" data-scope="forward">From now on</button>
+          <button type="button" class="ghost" data-action="switch-plan" data-plan-id="${esc(plan.id)}" data-scope="week">This week</button>
+          <button type="button" class="ghost" data-action="switch-plan" data-plan-id="${esc(plan.id)}" data-scope="forward">From now on</button>
         </div>
       </div>`).join('')}
       <button type="button" class="ghost" data-action="close-sheet">Close</button>
