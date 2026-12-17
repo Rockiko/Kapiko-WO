@@ -36,7 +36,7 @@ import {
   resumeFinishedSession,
   RAMP_NOTE,
   resolveActivePlan,
-  sessionForWeekday,
+  sessionCalendar,
   versionEffectiveOn,
 } from './rules.js';
 import { clone, parseNum, roundKg, uid, uniqueId } from './util.js';
@@ -271,6 +271,7 @@ function derive() {
   const date = todayISO();
   const startDate = state.settings.startDate;
   const version = versionEffectiveOn(state.versions, date);
+  const cycleStart = state.settings.programmeCycleId ? startDate : null;
   const active = resolveActivePlan(version?.plans || [], state.assignments, date, startDate);
   const week = programmeWeek(date, startDate);
   state.ctx = {
@@ -279,6 +280,8 @@ function derive() {
     version,
     plan: active.plan,
     plannedSessions: active.plannedSessions,
+    cycleStart,
+    calendar: sessionCalendar(active.plan, cycleStart),
     weekStart: active.weekStart,
     week,
     weekday: weekdayMon1(date),
@@ -292,11 +295,18 @@ function logById(id) {
   return state.sessions.find((session) => session.id === id) || null;
 }
 
+function logsForToday() {
+  const { date, startDate } = state.ctx;
+  const { programmeCycleId } = state.settings;
+  return state.sessions.filter((session) => session.date === date
+    && (!programmeCycleId || date !== startDate || session.programmeCycleId === programmeCycleId));
+}
+
 function ensureDraft(sessionDefId) {
   const { date, plan, version, week } = state.ctx;
   const sessionDef = findSessionDef(plan, sessionDefId);
   if (!sessionDef || !version || !plan) return null;
-  const saved = state.sessions.find((session) => session.date === date && session.sessionId === sessionDef.id);
+  const saved = logsForToday().find((session) => session.sessionId === sessionDef.id);
   if (saved) {
     state.ephemeral = null;
     state.openLogId = saved.id;
@@ -317,6 +327,7 @@ function ensureDraft(sessionDefId) {
     sessions: state.sessions,
     updatedAt: new Date().toISOString(),
   });
+  if (state.settings.programmeCycleId) log.programmeCycleId = state.settings.programmeCycleId;
   if (log.pendingTargets?.length) {
     version.timedTargets = { ...(version.timedTargets || {}) };
     for (const item of log.pendingTargets) {
@@ -337,12 +348,12 @@ function prepareToday() {
     state.ephemeral = null;
     return;
   }
-  const scheduled = sessionForWeekday(state.ctx.plan, state.ctx.weekday);
+  const scheduled = state.ctx.calendar.find((entry) => entry.weekday === state.ctx.weekday)?.session;
   if (state.openLogId) {
     const open = logById(state.openLogId);
     if (open?.date === date) return;
   }
-  const savedToday = state.sessions.filter((session) => session.date === date);
+  const savedToday = logsForToday();
   const chosen = pickTodaySession(savedToday, scheduled?.id);
   if (chosen) {
     state.ephemeral = null;
@@ -481,7 +492,8 @@ async function saveSettings(partial) {
 }
 
 async function commitStartDate() {
-  const date = state.startDateDraft;
+  const picker = document.querySelector('[data-edit="setting-start-draft"]');
+  const date = picker ? picker.value : state.startDateDraft;
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     state.startDateStatus = 'Choose a start date first.';
     renderBackground();
@@ -492,8 +504,9 @@ async function commitStartDate() {
   try {
     await enqueue(async () => {
       const previous = state.settings;
-      await db.kvSet('settings', { ...previous, startDate: date });
-      state.settings = { ...state.settings, startDate: date };
+      const next = { ...previous, startDate: date, programmeCycleId: uid('cycle') };
+      await db.kvSet('settings', next);
+      state.settings = next;
     });
   } catch {
     state.startDateStatus = 'Could not save the start date. Your previous date is unchanged.';
@@ -504,12 +517,12 @@ async function commitStartDate() {
   }
   state.startDateDraft = null;
   state.weekCursor = todayISO();
-  if (state.ephemeral) {
-    if (state.openLogId === state.ephemeral.id) state.openLogId = null;
-    state.ephemeral = null;
-  }
+  state.openLogId = null;
+  state.ephemeral = null;
+  state.programmeRestartNotice = true;
   state.startDateStatus = `Start date saved: ${formatThai(date)}`;
-  render();
+  location.hash = '#/today';
+  if (state.route.name === 'today') render();
 }
 
 function draftPlan() {
@@ -590,7 +603,7 @@ async function switchPlan(planId, scope) {
 }
 
 function dayTypeForDate(date) {
-  return dayTypeFor(date, state.ctx?.plan, state.days);
+  return dayTypeFor(date, state.ctx?.plan, state.days, state.ctx?.cycleStart);
 }
 
 function applyEdit(el, { renderNow }) {
@@ -760,7 +773,13 @@ async function onClick(event) {
   }
   if (action === 'edit-start-date') {
     state.startDateDraft = state.settings.startDate;
+    state.programmeRestartNotice = false;
     state.startDateStatus = '';
+    render();
+    return;
+  }
+  if (action === 'today-start') {
+    state.startDateDraft = todayISO();
     render();
     return;
   }
@@ -1525,7 +1544,8 @@ document.addEventListener('change', (event) => {
   }
   if (el?.dataset?.edit) {
     const edit = el.dataset.edit;
-    const renderNow = el.tagName === 'SELECT' || el.type === 'date' || el.type === 'checkbox' || edit.startsWith('body-');
+    const renderNow = edit !== 'setting-start-draft'
+      && (el.tagName === 'SELECT' || el.type === 'date' || el.type === 'checkbox' || edit.startsWith('body-'));
     applyEdit(el, { renderNow });
   }
 });

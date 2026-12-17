@@ -1,4 +1,5 @@
 import { weekdayMon1 } from './dates.js';
+import { sessionCalendar } from './rules.js';
 
 export const NUTRITION_START = '2026-12-21';
 
@@ -101,9 +102,12 @@ export function retargetFoodDay(date, dayType, versions) {
   };
 }
 
-export function dayTypeFor(iso, plan, days) {
+export function dayTypeFor(iso, plan, days, cycleStart = null) {
   const saved = (days || []).find((day) => day.date === iso);
   if (saved?.dayType === 'training' || saved?.dayType === 'rest') return saved.dayType;
+  if (cycleStart && iso >= cycleStart) {
+    return sessionCalendar(plan, cycleStart).some((entry) => entry.weekday === weekdayMon1(iso)) ? 'training' : 'rest';
+  }
   return defaultDayType(iso, plan);
 }
 

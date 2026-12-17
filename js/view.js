@@ -270,6 +270,9 @@ function todayScreen(state) {
   const ramp = ctx.ramp
     ? `<p class="ramp-note" data-testid="ramp-note"><strong data-testid="ramp-badge">Ramp-in</strong> ${esc(RAMP_NOTE)}</p>`
     : '';
+  const sessionDay = (session) => weekdayName(ctx.calendar.find((entry) => entry.session.id === session.id)?.weekday);
+  const logDay = (session) => state.settings.programmeCycleId
+    ? esc(sessionDay(session)) : esc(sessionDay(session)) + (session.dayName ? ' · ' + esc(session.dayName) : '');
   const weekLabel = ctx.week > 0 ? `Week ${ctx.week}` : 'Before the programme starts';
   const head = `<header class="screen-head">
       <p class="brand">Daizuke</p>
@@ -280,6 +283,7 @@ function todayScreen(state) {
         ${ctx.ramp ? '<span class="pill warn">Ramp-in</span>' : ''}
         <button type="button" class="pill button" data-action="open-plans" data-testid="plan-name">${esc(plan?.name || 'No plan')}</button>
       </div>
+      ${state.programmeRestartNotice ? `<p class="hint" role="status" data-testid="start-date-status">${esc(state.startDateStatus)}</p>` : ''}
     </header>`;
 
   if (ctx.week === 0) {
@@ -294,7 +298,7 @@ function todayScreen(state) {
   }
   if (!log) {
     const picks = sessions.length
-      ? sessions.map((session) => `<button type="button" class="pick" data-action="start-session" data-session-id="${esc(session.id)}" data-testid="session-pick">${esc(session.name)}<small>${esc(weekdayName(session.weekday))} · ${esc(session.dayName || '')}</small></button>`).join('')
+      ? sessions.map((session) => `<button type="button" class="pick" data-action="start-session" data-session-id="${esc(session.id)}" data-testid="session-pick">${esc(session.name)}<small>${logDay(session)}</small></button>`).join('')
       : '<p class="empty">This plan has no sessions. Add them in Settings → Programme</p>';
     return `${head}${reminder}
       <section class="rest" data-testid="rest-day">
@@ -306,7 +310,7 @@ function todayScreen(state) {
 
   const other = sessions.filter((session) => session.id !== log.sessionId);
   const switcher = other.length
-    ? `<details class="switcher"><summary>Switch session</summary><div class="picks">${other.map((session) => `<button type="button" class="pick" data-action="start-session" data-session-id="${esc(session.id)}">${esc(session.name)}<small>${esc(weekdayName(session.weekday))}</small></button>`).join('')}</div></details>`
+    ? `<details class="switcher"><summary>Switch session</summary><div class="picks">${other.map((session) => `<button type="button" class="pick" data-action="start-session" data-session-id="${esc(session.id)}">${esc(session.name)}<small>${esc(sessionDay(session))}</small></button>`).join('')}</div></details>`
     : '';
   return `${head}${reminder}${ramp}
     <h2 class="session-title" data-testid="session-name">${esc(log.sessionName)}</h2>
@@ -469,7 +473,7 @@ function insightCard(state, start, end, done, planned, adherence) {
     state.nutritionVersions || [],
     start,
     end,
-    dayTypeFor,
+    (date, plan, days) => dayTypeFor(date, plan, days, state.ctx.cycleStart),
     nutritionTargetOn,
     dailyTotals,
     kcalTarget,
@@ -652,11 +656,12 @@ function settingsScreen(state) {
           <input type="date" data-edit="setting-start-draft" value="${esc(state.startDateDraft)}">
         </label>
         <div class="food-actions">
+          <button type="button" class="ghost" data-action="today-start">Today</button>
           <button type="button" class="ghost" data-action="next-monday-start">Next Monday</button>
           <button type="button" class="ghost" data-action="cancel-start-date">Cancel</button>
         </div>
         <button type="button" class="primary" data-action="save-start-date">Save start date</button>
-        <p class="hint">Changes Week 1 only. Your workout days and history stay the same.</p>`
+        <p class="hint">Your first workout moves to the date you choose. The spacing between workouts and your history stay the same.</p>`
       : '<button type="button" class="ghost" data-action="edit-start-date">Change start date</button>'}
     </section>
     <section class="panel training-defaults">
@@ -824,7 +829,7 @@ function programmeEditor(editor, plan, session) {
         <button type="button" data-action="add-cut">Add</button>
       </div>
       <div class="tabs">${sessionTabs}</div>
-      <div class="row-actions spread">
+      <div class="row-actions text-actions">
         <button type="button" data-action="add-session">Add session</button>
         <button type="button" data-action="add-plan">Add plan</button>
       </div>
@@ -851,7 +856,7 @@ function sessionEditor(editor, plan, session) {
     <label class="field">Warm-up note
       <input data-edit="session-warmup" value="${esc(session.warmup || '')}" placeholder="Optional">
     </label>
-    <div class="row-actions">
+    <div class="row-actions text-actions">
       <button type="button" data-action="move-session" data-dir="-1" ${index === 0 ? 'disabled' : ''}>Up</button>
       <button type="button" data-action="move-session" data-dir="1" ${index === plan.sessions.length - 1 ? 'disabled' : ''}>Down</button>
       <button type="button" class="danger slim" data-action="ask-delete-session-def">Delete session</button>
@@ -905,7 +910,7 @@ function slotEditor(editor, plan, session, slot) {
         <label class="field">Note on the card
           <input data-edit="new-note" value="${esc(creating.coachNote)}">
         </label>
-        <div class="row-actions">
+        <div class="row-actions text-actions">
           <button type="button" class="primary" data-action="create-exercise">Use this exercise</button>
           <button type="button" class="ghost" data-action="cancel-create">Cancel</button>
         </div>

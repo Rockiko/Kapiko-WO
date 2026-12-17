@@ -1,3 +1,4 @@
+import { dayTypeFor } from '../js/nutrition.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findSavedBarcode, resolveBarcode } from '../js/barcode.js';
@@ -41,4 +42,16 @@ test('starter foods are searchable in Thai and retain raw and cooked references'
   const rice = searchIngredients('ข้าวสวย')[0];
   assert.equal(scaledAmount(rice.kcal, 1.5), 195);
   assert.match(rice.sourceUrl, /^https:\/\/fdc\.nal\.usda\.gov\//);
+});
+
+
+test('nutrition days follow a restarted cycle unless a day was already saved', () => {
+  const plan = { sessions: [{ weekday: 1 }, { weekday: 2 }, { weekday: 4 }, { weekday: 5 }] };
+  const friday = '2026-12-25';
+  assert.equal(dayTypeFor('2026-12-26', plan, [], friday), 'training');
+  assert.equal(dayTypeFor('2026-12-29', plan, [], friday), 'training');
+  assert.equal(dayTypeFor('2026-12-28', plan, [], '2026-12-27'), 'training');
+  assert.equal(dayTypeFor('2026-12-28', plan, [], friday), 'training');
+  assert.equal(dayTypeFor('2026-12-31', plan, [], friday), 'rest');
+  assert.equal(dayTypeFor('2026-12-26', plan, [{ date: '2026-12-26', dayType: 'rest' }], friday), 'rest');
 });

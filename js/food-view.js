@@ -41,7 +41,7 @@ function foodHome(state) {
   const entries = (state.foodEntries || []).filter((entry) => entry.date === date);
   const totals = dailyTotals(entries);
   const target = nutritionTargetOn(state.nutritionVersions, date);
-  const dayType = dayTypeFor(date, state.ctx.plan, state.days);
+  const dayType = dayTypeFor(date, state.ctx.plan, state.days, state.ctx.cycleStart);
   const goal = target ? kcalTarget(target, dayType) : null;
   const kcalLeft = goal == null ? null : Math.round((goal - totals.kcal) * 10) / 10;
   const proteinLeft = target ? Math.max(0, Math.round((target.proteinG - totals.proteinG) * 10) / 10) : null;

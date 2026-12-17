@@ -373,7 +373,16 @@ button:disabled { opacity: 0.45; }
 .inline-step { margin-top: 12px; }
 .inline-step span, .inline-step strong { flex: 1; }
 .inline-step strong { text-align: center; font-size: 22px; }
-.row-actions.spread, .switch-row .row-actions { flex-wrap: wrap; }
+.row-actions.spread, .row-actions.text-actions, .switch-row .row-actions { flex-wrap: wrap; }
+.row-actions.text-actions button {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  padding: 8px 12px;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
 .switch-row {
   padding: 10px 0;
   border-top: 1px solid var(--line);

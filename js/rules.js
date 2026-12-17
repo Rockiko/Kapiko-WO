@@ -1,4 +1,4 @@
-import { addDays, daysBetween, programmeWeekStart } from './dates.js';
+import { addDays, daysBetween, programmeWeekStart, weekdayMon1 } from './dates.js';
 import { roundKg } from './util.js';
 
 export const RAMP_NOTE = 'stop every set with 2-3 reps in reserve';
@@ -607,6 +607,20 @@ export function findSessionDef(plan, sessionId) {
 
 export function sessionForWeekday(plan, weekday) {
   return plan?.sessions?.find((session) => session.weekday === weekday) || null;
+}
+
+// A restart shifts the existing weekly pattern, including its rest days.
+export function sessionCalendar(plan, startDate = null) {
+  const sessions = plan?.sessions || [];
+  const first = Math.min(...sessions.map((session) => Number(session.weekday))
+    .filter((day) => Number.isInteger(day) && day >= 1 && day <= 7));
+  const offset = startDate && Number.isFinite(first) ? weekdayMon1(startDate) - first : 0;
+  return sessions.map((session) => {
+    const day = Number(session.weekday);
+    const weekday = Number.isInteger(day) && day >= 1 && day <= 7
+      ? ((day - 1 + offset + 7) % 7) + 1 : null;
+    return { session, weekday };
+  });
 }
 
 export function libraryMap(library) {
