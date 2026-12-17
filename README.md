@@ -47,7 +47,9 @@ Two CSV files are for Excel (UTF-8 with BOM, ISO dates):
 - Body: `date`, `body_weight_kg`, `waist_cm`, `chest_cm`, `arm_cm`, `thigh_cm`
 - Nutrition, one row per day with food logged: `date`, `day_type`, `kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `meals_logged`, `estimated_flag`, `body_weight_kg`
 
-Food targets start 21 Dec 2026 (training 2300 kcal, rest 2100 kcal, protein 170 g and on target from 160 g). They are editable in Settings with an effective date. Barcode lookup uses the free Open Food Facts API and falls back to typing when offline or when the camera cannot scan.
+Food targets start 21 Dec 2026 (training 2300 kcal, rest 2100 kcal, protein 170 g and on target from 160 g). They are editable in Settings with an effective date. Food → **Scan barcode** uses the rear camera when permission is granted. The app first checks My foods on this device (including offline), then queries Open Food Facts with the barcode only. Thai products are not always listed; check the label, and save a missing/corrected item under that barcode to reuse it. Manual barcode entry is a fallback, not required for normal ingredients. Camera decoding runs on-device using the browser detector when available, with a bundled ZXing fallback for browsers such as Safari. Permission and a secure origin (HTTPS or localhost) are required.
+
+Food → **Find ingredients** works offline and searches English and Thai names. The starter catalog uses generic values per 100 g from [USDA FoodData Central SR Legacy](https://fdc.nal.usda.gov/download-datasets/), not values for a specific product. Choose the raw/cooked version that matches the weight and enter grams. Food shows protein, carbs, fat, and fibre separately from calories; missing label values are not treated as zero. For anything not listed, use Quick add or My foods → Add food.
 
 ## Sync to your own Google Sheet
 

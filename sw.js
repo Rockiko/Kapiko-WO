@@ -1,4 +1,4 @@
-const CACHE = 'daizuke-gym-v10';
+const CACHE = 'daizuke-gym-v11';
 const FILES = [
   './',
   './index.html',
@@ -18,6 +18,10 @@ const FILES = [
   './js/insights.js',
   './js/chart.js',
   './js/food-view.js',
+  './js/food-controller.js',
+  './js/barcode.js',
+  './js/ingredients.js',
+  './vendor/zxing-browser-0.1.5.min.js',
   './js/version.js',
   './js/sync.js',
   './icons/icon-192.png',

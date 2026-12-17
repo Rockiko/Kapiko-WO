@@ -178,18 +178,21 @@ export function productFromOff(json) {
   const product = json?.product;
   if (!product) return null;
   const nutriments = product.nutriments || {};
-  const serving = nutriments['energy-kcal_serving'] != null || nutriments.proteins_serving != null;
-  const suffix = serving ? '_serving' : '_100g';
-  const num = (key) => {
-    const value = nutriments[key + suffix] ?? nutriments[key];
+  // Never mix serving and per-100 g values in the same result.
+  const read = (key, suffix) => {
+    const value = nutriments[key + suffix];
     if (value == null || value === '') return null;
     const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.round(parsed * 10) / 10 : null;
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 10) / 10 : null;
   };
+  const serving = read('energy-kcal', '_serving') != null && read('proteins', '_serving') != null;
+  const suffix = serving ? '_serving' : '_100g';
+  const num = (key) => read(key, suffix);
+  if (num('energy-kcal') == null && num('proteins') == null) return null;
   const tags = product.allergens_tags || [];
   const shellfish = tags.some((tag) => /crustaceans|molluscs/.test(String(tag)));
   return {
-    name: product.product_name || product.product_name_en || 'Unknown food',
+    name: product.product_name_th || product.product_name || product.product_name_en || 'Unknown food',
     kcal: num('energy-kcal'),
     proteinG: num('proteins'),
     carbsG: num('carbohydrates'),

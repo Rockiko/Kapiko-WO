@@ -37,7 +37,7 @@ test('an offline set stays pending until the sheet accepts it', async ({ page, c
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('sync-pending')).toHaveText('1 waiting');
   await page.getByTestId('sync-panel').scrollIntoViewIfNeeded();
-  await page.getByTestId('sync-panel').screenshot({ path: '/opt/cursor/artifacts/sync-settings.png' });
+  await page.getByTestId('sync-panel').screenshot({ path: 'test-results/artifacts/sync-settings.png' });
 
   await context.setOffline(false);
   await expect(page.getByTestId('sync-pending')).toHaveText('0 waiting');
@@ -49,4 +49,18 @@ test('an offline set stays pending until the sheet accepts it', async ({ page, c
   await page.getByTestId('sync-now').click();
   await expect(page.getByTestId('sync-pending')).toHaveText('1 waiting');
   await expect(page.getByTestId('sync-error')).not.toHaveText('');
+});
+
+test('acknowledging an old upload does not delete a newer edit', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('nav-settings')).toBeVisible();
+  const remaining = await page.evaluate(async () => {
+    const db = await import('/js/db.js');
+    await db.putFood({ id: 'repeat', name: 'First', kcal: 10, proteinG: 1 });
+    const sent = (await db.outboxAll()).filter((x) => x.record.id === 'repeat');
+    await db.putFood({ id: 'repeat', name: 'Corrected', kcal: 20, proteinG: 2 });
+    await db.outboxDelete(sent.map((x) => x.seq));
+    return (await db.outboxAll()).filter((x) => x.record.id === 'repeat').map((x) => x.record.name);
+  });
+  expect(remaining).toEqual(['Corrected']);
 });

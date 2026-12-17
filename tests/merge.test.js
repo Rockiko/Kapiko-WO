@@ -256,7 +256,7 @@ test('JSON export records exported_at and a preview summarises the file', () => 
 
 test('the service worker only drops this app’s caches and still returns a response if caching fails', () => {
   const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(source, /daizuke-gym-v10/);
+  assert.match(source, /const CACHE = 'daizuke-gym-v\d+'/);
   assert.match(source, /script\.google\.com/);
   assert.match(source, /startsWith\('daizuke-gym-'\)/);
   assert.match(source, /cache\.put/);

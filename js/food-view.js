@@ -8,6 +8,7 @@ import {
   nutritionTargetOn,
   proteinStatus,
 } from './nutrition.js';
+import { searchIngredients } from './ingredients.js';
 import { esc } from './util.js';
 
 export function thaiDateField(edit, iso) {
@@ -30,6 +31,7 @@ export function foodScreen(state) {
   if (panel === 'new' || panel === 'edit') return foodForm(state);
   if (panel === 'quick') return quickForm(state);
   if (panel === 'barcode') return barcodeForm(state);
+  if (panel === 'ingredients') return ingredientsScreen(state);
   if (panel === 'foods') return foodsScreen(state);
   return foodHome(state);
 }
@@ -60,30 +62,35 @@ function foodHome(state) {
       <p class="stat-sub">Target ${esc(goal)} · eaten <span data-testid="day-kcal">${esc(fmt(totals.kcal))}</span></p>
       <p class="stat-k">Protein left</p>
       <p class="stat-v" data-testid="protein-remaining">${esc(fmt(proteinLeft))}<span> g</span></p>
-      <p class="stat-sub">${status === 'on-target' ? 'On target (from 160 g)' : `Target ${esc(target.proteinG)} g · on target from ${esc(target.proteinOnTargetG)} g`}${totals.estimated ? ' · today is estimated' : ''}</p>
-      <p class="hint">Fat ${esc(target.fatMinG)}–${esc(target.fatMaxG)} g · carbs left about ${esc(carbs)} g · fibre ${esc(target.fibreMinG)}–${esc(target.fibreMaxG)} g</p>
-      ${totals.fatG != null || totals.carbsG != null || totals.fibreG != null ? `<p class="hint">Today${totals.carbsG == null ? '' : ` carbs ${esc(fmt(totals.carbsG))}`} ${totals.fatG == null ? '' : `fat ${esc(fmt(totals.fatG))}`} ${totals.fibreG == null ? '' : `fibre ${esc(fmt(totals.fibreG))}`}</p>` : ''}
+      <p class="stat-sub">${status === 'on-target' ? `On target (from ${esc(target.proteinOnTargetG)} g)` : `Target ${esc(target.proteinG)} g · on target from ${esc(target.proteinOnTargetG)} g`}${totals.estimated ? ' · today is estimated' : ''}</p>
+      <p class="hint">Fat ${esc(target.fatMinG)}–${esc(target.fatMaxG)} g · carb guide about ${esc(carbs)} g · fibre ${esc(target.fibreMinG)}–${esc(target.fibreMaxG)} g</p>
     </section>` : '<p class="hint">Before 21 Dec 2026 you can log food, but targets stay hidden</p>'}
+    ${!target ? `<p class="hint">Calories logged: ${esc(fmt(totals.kcal))} kcal</p>` : ''}
+    <section class="food-nutrients" aria-label="Daily nutrients">
+      ${[['Protein', totals.proteinG], ['Carbs', totals.carbsG], ['Fat', totals.fatG], ['Fibre', totals.fibreG]]
+        .map(([label, value]) => `<div><small>${label}</small><strong>${value == null ? '—' : `${esc(fmt(value))} g`}</strong></div>`).join('')}
+    </section>
     <label class="check"><input type="checkbox" data-edit="food-estimated" ${state.foodEstimated ? 'checked' : ''}> Estimated (restaurant or street food)</label>
     <div class="meals">
       ${MEALS.map(([id, label]) => `<button type="button" class="tab${Number(state.foodMeal) === id ? ' is-on' : ''}" data-action="pick-meal" data-meal="${id}">${label}</button>`).join('')}
+    </div>
+    <div class="food-actions">
+      <a class="primary" href="#/food/barcode">Scan barcode</a>
+      <a class="ghost linkish" href="#/food/ingredients">Find ingredients</a>
+      <a class="ghost linkish" href="#/food/foods">My foods</a>
+      <a class="ghost linkish" href="#/food/quick">Quick add</a>
     </div>
     <section data-testid="food-log">
       ${MEALS.map(([id, label]) => {
         const rows = entries.filter((entry) => Number(entry.meal) === id);
         return `<h2>${label}</h2>${rows.length ? rows.map((entry) => `<div class="food-row">
           <div><strong>${esc(entry.name)}</strong>${entry.shellfish ? ' <span class="flag">Shellfish</span>' : ''}${entry.estimated ? ' <span class="flag">Estimated</span>' : ''}
-            <small>${esc(fmt(entry.kcal))} kcal · protein ${esc(fmt(entry.proteinG))} g${entry.multiplier && entry.multiplier !== 1 ? ` · ${esc(entry.multiplier)}×` : ''}</small>
+            <small>${esc(fmt(entry.kcal))} kcal · protein ${esc(fmt(entry.proteinG))} g${entry.quantityG ? ` · ${esc(fmt(entry.quantityG))} g` : entry.multiplier && entry.multiplier !== 1 ? ` · ${esc(entry.multiplier)}×` : ''}</small>
           </div>
           <button type="button" data-action="delete-entry" data-entry-id="${esc(entry.id)}" aria-label="Delete">✕</button>
         </div>`).join('') : '<p class="empty">Nothing logged</p>'}`;
       }).join('')}
-    </section>
-    <div class="row-actions spread">
-      <a class="ghost linkish" href="#/food/foods">My foods</a>
-      <a class="ghost linkish" href="#/food/quick">Quick add</a>
-      <a class="ghost linkish" href="#/food/barcode">Barcode</a>
-    </div>`;
+    </section>`;
 }
 
 function foodsScreen(state) {
@@ -96,7 +103,7 @@ function foodsScreen(state) {
     ${foods.map((food) => `<article class="card" data-food-name="${esc(food.name)}">
       <strong>${esc(food.name)}</strong>
       ${food.shellfish ? '<p class="flag">Shellfish flag</p>' : ''}
-      <p class="hint">${esc(fmt(food.kcal))} kcal · protein ${esc(fmt(food.proteinG))} g per 1×</p>
+      <p class="hint">${esc(fmt(food.kcal))} kcal · protein ${esc(fmt(food.proteinG))} g ${food.basis === '100g' ? 'per 100 g' : 'per saved portion'}</p>
       <div class="meals">
         ${[0.5, 1, 1.5, 2].map((mult) => `<button type="button" data-action="log-food" data-food-id="${esc(food.id)}" data-multiplier="${mult}">${mult}×</button>`).join('')}
       </div>
@@ -105,19 +112,19 @@ function foodsScreen(state) {
 }
 
 function macroFields(draft, prefix) {
-  return `<label class="field">Calories
+  return `<p class="hint">Enter the label values you know. Leave an unknown value blank; enter 0 only when it is zero.</p><label class="field">Calories (kcal)
       <input inputmode="decimal" data-edit="${prefix}-kcal" value="${numValue(draft.kcal)}" required>
     </label>
     <label class="field">Protein (g)
       <input inputmode="decimal" data-edit="${prefix}-protein" value="${numValue(draft.proteinG)}">
     </label>
-    <label class="field">Carbs (g) optional
+    <label class="field">Carbs (g)
       <input inputmode="decimal" data-edit="${prefix}-carbs" value="${numValue(draft.carbsG)}">
     </label>
-    <label class="field">Fat (g) optional
+    <label class="field">Fat (g)
       <input inputmode="decimal" data-edit="${prefix}-fat" value="${numValue(draft.fatG)}">
     </label>
-    <label class="field">Fibre (g) optional
+    <label class="field">Fibre (g)
       <input inputmode="decimal" data-edit="${prefix}-fibre" value="${numValue(draft.fibreG)}">
     </label>
     <label class="check"><input type="checkbox" data-edit="${prefix}-shellfish" ${draft.shellfish ? 'checked' : ''}> Shellfish</label>
@@ -144,25 +151,57 @@ function quickForm(state) {
     <button type="button" class="primary" data-action="save-quick">Log this meal</button>`;
 }
 
+export function ingredientResults(query = '', portions = {}) {
+  const matches = searchIngredients(query);
+  return matches.map((item) => `<article class="card ingredient-card">
+    <strong>${esc(item.name)}</strong><p class="hint">${esc(item.nameTh)} · ${esc(fmt(item.kcal))} kcal per 100 g</p>
+    <p class="hint">Protein ${esc(fmt(item.proteinG))} g · Carbs ${esc(fmt(item.carbsG))} g · Fat ${esc(fmt(item.fatG))} g · Fibre ${esc(fmt(item.fibreG))} g</p>
+    <div class="ingredient-portion">
+      <label class="field">Portion (g)
+        <input type="number" inputmode="decimal" min="0.1" max="10000" step="any" required data-edit="ingredient-grams" data-ingredient-id="${esc(item.id)}" value="${esc(portions[item.id] ?? 100)}">
+      </label>
+      <button class="ghost" type="button" data-action="log-ingredient" data-ingredient-id="${esc(item.id)}">Log ingredient</button>
+    </div>
+  </article>`).join('') || '<p class="empty">No match. Try a different name, or use Quick add.</p>';
+}
+
+function ingredientsScreen(state) {
+  const query = state.ingredientQuery || '';
+  return `<header class="screen-head"><a class="back" href="#/food">Food</a><h1>Find ingredients</h1></header>
+    <label class="field">Search ingredients
+      <input type="search" data-edit="ingredient-search" value="${esc(query)}" placeholder="Chicken, ข้าว, ไข่">
+    </label>
+    <p class="hint">Generic estimates per 100 g from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. Match raw or cooked to how you weighed it.</p>
+    <div data-ingredient-results>${ingredientResults(query, state.ingredientPortions)}</div>
+    <a class="ghost linkish" href="#/food/quick">Add something else</a>`;
+}
+
 function barcodeForm(state) {
   const draft = state.foodDraft || {};
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  return `<header class="screen-head"><a class="back" href="#/food">Food</a><h1>Barcode</h1></header>
-    ${offline ? '<p class="remind" data-testid="barcode-offline">Offline. Enter calories and protein yourself.</p>' : ''}
-    <p class="hint">${esc(state.barcodeMessage || '')}</p>
-    ${state.scanning ? '<video data-testid="barcode-video" autoplay playsinline muted></video>' : ''}
-    <div class="row-actions">
-      <button type="button" data-action="start-scan">Scan camera</button>
-      <button type="button" data-action="stop-scan">Stop</button>
+  return `<header class="screen-head"><a class="back" href="#/food">Food</a><h1>Scan barcode</h1></header>
+    ${offline ? '<p class="remind" data-testid="barcode-offline">Offline. Saved barcodes still work on this device.</p>' : ''}
+    <p class="hint" data-barcode-message role="status">${esc(state.barcodeMessage || 'Saved foods first, then Open Food Facts. Not every Thai product is listed.')}</p>
+    ${state.scanning ? '<video class="barcode-video" data-testid="barcode-video" autoplay playsinline muted></video>' : ''}
+    <div class="food-actions">
+      ${state.scanning ? '<button class="ghost food-action" type="button" data-action="stop-scan">Stop camera</button>'
+        : '<button class="primary food-action" type="button" data-action="start-scan">Scan with camera</button>'}
+      <a class="ghost linkish" href="#/food/ingredients">Find ingredients</a>
     </div>
-    <label class="field">Barcode digits
-      <input inputmode="numeric" data-edit="barcode-code" value="${esc(draft.barcode || '')}">
-    </label>
-    <button type="button" class="ghost" data-action="lookup-barcode">Look up on Open Food Facts</button>
+    <details ${draft.barcode ? 'open' : ''}>
+      <summary>Enter barcode manually</summary>
+      <label class="field">Barcode digits
+        <input inputmode="numeric" data-edit="barcode-code" value="${esc(draft.barcode || '')}">
+      </label>
+      <button type="button" class="ghost" data-action="lookup-barcode">Find product</button>
+    </details>
     <label class="field">Name
       <input data-edit="barcode-name" value="${esc(draft.name || '')}">
     </label>
     ${macroFields(draft, 'barcode')}
-    <button type="button" class="primary" data-action="save-barcode-food">Save to my foods</button>
-    <button type="button" class="ghost" data-action="log-barcode">Log this meal</button>`;
+    ${draft.basis === '100g' ? `<label class="field">Portion to log (g)<input type="number" inputmode="decimal" min="0.1" max="10000" step="any" required value="${draft.quantityG === undefined ? '100' : numValue(draft.quantityG)}" data-barcode-grams data-edit="barcode-grams"></label>` : ''}
+    <div class="food-actions">
+      <button type="button" class="primary" data-action="log-barcode">Log this meal</button>
+      <button type="button" class="ghost" data-action="save-barcode-food">Save to My foods</button>
+    </div>`;
 }

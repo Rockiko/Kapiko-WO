@@ -1,7 +1,8 @@
 import { parseBackup, serializeBackup, summarizeBackup } from './backup.js';
 import { bodyCsv, nutritionCsv, trainingCsv } from './csv.js';
 import { formatThai } from './dates.js';
-import { dayTypeFor, defaultNutritionVersion, freezeFoodDay, nutritionTargetOn, productFromOff, retargetFoodDay, scaledAmount, validateNutritionVersion } from './nutrition.js';
+import { dayTypeFor, defaultNutritionVersion, nutritionTargetOn } from './nutrition.js';
+import { createFoodController } from './food-controller.js';
 import {
   addDays,
   programmeWeek,
@@ -76,6 +77,8 @@ const state = {
   sync: { url: '', token: '', lastOkAt: '', lastError: '' },
   syncPending: 0,
 };
+
+const food = createFoodController({ state, db, render, renderBackground, flash, showError, ask });
 
 let writeChain = Promise.resolve();
 let routeKey = '';
@@ -375,20 +378,23 @@ function render() {
       derive();
       if (state.route.name === 'today') prepareToday();
       if (state.route.name === 'programme' && !state.editor) initEditor();
-    if (state.route.name === 'settings' && !state.nutritionDraft && state.nutritionVersions) {
-      const current = nutritionTargetOn(state.nutritionVersions, todayISO()) || defaultNutritionVersion();
-      state.nutritionDraft = { ...current };
-    }
-    if (state.route.name === 'food' && state.route.panel !== 'home' && !state.foodDraft) {
-      state.foodDraft = {};
-    }
-    if (state.route.name !== 'food' || state.route.panel === 'home') stopScan();
+      if (state.route.name === 'settings' && !state.nutritionDraft && state.nutritionVersions) {
+        const current = nutritionTargetOn(state.nutritionVersions, todayISO()) || defaultNutritionVersion();
+        state.nutritionDraft = { ...current };
+      }
+      if (state.route.name === 'food' && state.route.panel !== 'home' && !state.foodDraft) {
+        state.foodDraft = {};
+      }
+      if (state.route.name !== 'food' || state.route.panel !== 'barcode') food.stopScan();
     }
     const previous = document.querySelector('.main');
     const scrollTop = previous?.scrollTop || 0;
     const key = `${state.route.name}:${state.route.id || ''}:${state.route.variant || ''}`;
     const same = key === routeKey;
-    document.getElementById('app').innerHTML = renderApp(state);
+    const app = document.getElementById('app');
+    const cameraVideo = state.scanning && app.querySelector('[data-testid="barcode-video"]');
+    app.innerHTML = renderApp(state);
+    if (cameraVideo) app.querySelector('[data-testid="barcode-video"]')?.replaceWith(cameraVideo);
     const next = document.querySelector('.main');
     if (next && same) next.scrollTop = scrollTop;
     routeKey = key;
@@ -550,29 +556,6 @@ function dayTypeForDate(date) {
   return dayTypeFor(date, state.ctx?.plan, state.days);
 }
 
-function blankFoodDraft() {
-  return { name: '', kcal: null, proteinG: null, carbsG: null, fatG: null, fibreG: null, shellfish: false, barcode: '' };
-}
-
-function ensureFoodDraft() {
-  if (!state.foodDraft) state.foodDraft = blankFoodDraft();
-  return state.foodDraft;
-}
-
-function draftNumber(draft, key, value) {
-  if (value === '') {
-    draft[key] = null;
-    return;
-  }
-  const number = parseNum(value);
-  if (number != null && number < 0) {
-    state.toast = `${key} cannot be negative`;
-    renderBackground();
-    return;
-  }
-  draft[key] = number;
-}
-
 function applyEdit(el, { renderNow }) {
   const key = el.dataset.edit;
   const value = el.type === 'checkbox' ? el.checked : el.value;
@@ -625,38 +608,7 @@ function applyEdit(el, { renderNow }) {
     if (n != null && n > 0) saveSettings({ [key === 'setting-muscle-low' ? 'muscleLow' : 'muscleHigh']: n });
     return;
   }
-  const foodMap = {
-    'food-name': ['name', false],
-    'food-kcal': ['kcal', true],
-    'food-protein': ['proteinG', true],
-    'food-carbs': ['carbsG', true],
-    'food-fat': ['fatG', true],
-    'food-fibre': ['fibreG', true],
-    'food-shellfish': ['shellfish', false],
-    'quick-name': ['name', false],
-    'quick-kcal': ['kcal', true],
-    'quick-protein': ['proteinG', true],
-    'quick-carbs': ['carbsG', true],
-    'quick-fat': ['fatG', true],
-    'quick-fibre': ['fibreG', true],
-    'quick-shellfish': ['shellfish', false],
-    'barcode-name': ['name', false],
-    'barcode-kcal': ['kcal', true],
-    'barcode-protein': ['proteinG', true],
-    'barcode-carbs': ['carbsG', true],
-    'barcode-fat': ['fatG', true],
-    'barcode-fibre': ['fibreG', true],
-    'barcode-shellfish': ['shellfish', false],
-    'barcode-code': ['barcode', false],
-  };
-  if (foodMap[key]) {
-    const draft = ensureFoodDraft();
-    const [field, numeric] = foodMap[key];
-    if (el.type === 'checkbox') draft[field] = !!value;
-    else if (numeric) draftNumber(draft, field, value);
-    else draft[field] = value;
-    return;
-  }
+  if (food.edit(el, key, value)) return;
   if (key.startsWith('setting-')) {
     if (key === 'setting-start') {
       if (/^\d{4}-\d{2}-\d{2}$/.test(value)) saveSettings({ startDate: value });
@@ -945,7 +897,13 @@ async function onClick(event) {
     download(`daizuke-nutrition-${todayISO()}.csv`, nutritionCsv(state.foodEntries, state.body, (date) => dayTypeForDate(date)), 'text/csv;charset=utf-8');
     return;
   }
-  if (await foodAction(action, button)) return;
+  if (action === 'chart-metric') {
+    const key = `${state.route.id || ''}:${state.route.variant || ''}`;
+    state.chartMetricFor = { ...(state.chartMetricFor || {}), [key]: button.dataset.metric };
+    render();
+    return;
+  }
+  if (await food.action(action, button)) return;
   if (action === 'sync-test') {
     if (!syncReady()) {
       showError('Add the URL and token first');
@@ -1344,273 +1302,13 @@ async function onImport(event) {
   render();
 }
 
-function stopScan() {
-  if (state.scanTimer) clearInterval(state.scanTimer);
-  state.scanTimer = null;
-  state.scanStream?.getTracks?.().forEach((track) => track.stop());
-  state.scanStream = null;
-  state.scanning = false;
-}
-
-function entryFromDraft(draft, { foodId = null, multiplier = 1 } = {}) {
-  const date = state.foodDate || todayISO();
-  return {
-    id: uid('meal'),
-    date,
-    meal: Number(state.foodMeal) || 1,
-    foodId,
-    name: (draft.name || 'Quick meal').trim() || 'Quick meal',
-    multiplier,
-    kcal: scaledAmount(draft.kcal, multiplier),
-    proteinG: scaledAmount(draft.proteinG, multiplier),
-    carbsG: scaledAmount(draft.carbsG, multiplier),
-    fatG: scaledAmount(draft.fatG, multiplier),
-    fibreG: scaledAmount(draft.fibreG, multiplier),
-    estimated: !!state.foodEstimated,
-    shellfish: !!draft.shellfish,
-  };
-}
-
-async function commitEntry(entry) {
-  try {
-    await db.putFoodEntry(entry);
-  } catch {
-    showError('Could not save food');
-    return;
-  }
-  state.foodEntries.push(entry);
-  const frozen = freezeFoodDay(entry.date, state.ctx?.plan, state.nutritionVersions, state.days);
-  try {
-    await db.putDay(frozen);
-    const index = state.days.findIndex((day) => day.date === entry.date);
-    if (index >= 0) state.days[index] = frozen;
-    else state.days.push(frozen);
-  } catch {
-    showError('Could not save the day type');
-  }
-  state.foodDraft = null;
-  location.hash = '#/food';
-  flash('Saved');
-  render();
-}
-
-function askShellfish(entry) {
-  ask('Shellfish', `${entry.name} is flagged for shrimp, shellfish, crab, oyster sauce, or shrimp paste. Log it anyway?`, 'Log it', async () => {
-    await commitEntry(entry);
-  });
-  state.confirm.kind = 'shellfish';
-  render();
-}
-
-async function foodAction(action, button) {
-  if (action === 'chart-metric') {
-    const key = `${state.route.id || ''}:${state.route.variant || ''}`;
-    state.chartMetricFor = { ...(state.chartMetricFor || {}), [key]: button.dataset.metric };
-    render();
-    return true;
-  }
-  if (action === 'pick-meal') {
-    state.foodMeal = Number(button.dataset.meal) || 1;
-    render();
-    return true;
-  }
-  if (action === 'set-day-type') {
-    const date = state.foodDate || todayISO();
-    const day = retargetFoodDay(date, button.dataset.dayType, state.nutritionVersions);
-    try {
-      await db.putDay(day);
-    } catch {
-      showError('Could not save the day type');
-      return true;
-    }
-    const index = state.days.findIndex((item) => item.date === date);
-    if (index >= 0) state.days[index] = day;
-    else state.days.push(day);
-    render();
-    return true;
-  }
-  if (action === 'save-nutrition') {
-    const draft = state.nutritionDraft;
-    if (!draft?.effectiveFrom) return true;
-    const version = {
-      id: uid('nut'),
-      effectiveFrom: draft.effectiveFrom,
-      trainingKcal: Number(draft.trainingKcal),
-      restKcal: Number(draft.restKcal),
-      proteinG: Number(draft.proteinG),
-      proteinOnTargetG: Number(draft.proteinOnTargetG),
-      fatMinG: Number(draft.fatMinG),
-      fatMaxG: Number(draft.fatMaxG),
-      fibreMinG: Number(draft.fibreMinG),
-      fibreMaxG: Number(draft.fibreMaxG),
-      createdAt: new Date().toISOString(),
-      source: 'edit',
-    };
-    const problems = validateNutritionVersion(version);
-    if (problems.length) {
-      showError(problems.join('\n'));
-      return true;
-    }
-    const nextVersions = [...state.nutritionVersions, version];
-    try {
-      await db.kvSet('nutrition', { versions: nextVersions });
-    } catch {
-      showError('Could not save food targets');
-      return true;
-    }
-    state.nutritionVersions = nextVersions;
-    state.nutritionDraft = { ...version };
-    flash('Targets saved');
-    render();
-    return true;
-  }
-  if (action === 'save-food') {
-    const draft = ensureFoodDraft();
-    if (draft.kcal == null || draft.proteinG == null || !(draft.name || '').trim()) {
-      flash('Enter a name, calories, and protein');
-      render();
-      return true;
-    }
-    const food = {
-      id: uid('food'),
-      name: draft.name.trim(),
-      kcal: draft.kcal,
-      proteinG: draft.proteinG,
-      carbsG: draft.carbsG,
-      fatG: draft.fatG,
-      fibreG: draft.fibreG,
-      shellfish: !!draft.shellfish,
-      barcode: draft.barcode || '',
-    };
-    state.foods.push(food);
-    await enqueue(() => db.putFood(food));
-    state.foodDraft = null;
-    location.hash = '#/food/foods';
-    flash('Saved');
-    return true;
-  }
-  if (action === 'log-food') {
-    const food = state.foods.find((item) => item.id === button.dataset.foodId);
-    if (!food) return true;
-    const multiplier = Number(button.dataset.multiplier) || 1;
-    const entry = entryFromDraft(food, { foodId: food.id, multiplier });
-    entry.name = food.name;
-    if (food.shellfish) askShellfish(entry);
-    else await commitEntry(entry);
-    return true;
-  }
-  if (action === 'save-quick' || action === 'log-barcode') {
-    const draft = ensureFoodDraft();
-    if (draft.kcal == null || draft.proteinG == null) {
-      flash('Enter calories and protein');
-      render();
-      return true;
-    }
-    const entry = entryFromDraft(draft);
-    if (draft.shellfish) askShellfish(entry);
-    else await commitEntry(entry);
-    return true;
-  }
-  if (action === 'save-barcode-food') {
-    return foodAction('save-food', button);
-  }
-  if (action === 'delete-entry') {
-    const id = button.dataset.entryId;
-    try {
-      await db.deleteFoodEntry(id);
-    } catch {
-      showError('Could not delete the food');
-      return true;
-    }
-    state.foodEntries = state.foodEntries.filter((entry) => entry.id !== id);
-    render();
-    return true;
-  }
-  if (action === 'lookup-barcode') {
-    await lookupBarcode(ensureFoodDraft().barcode);
-    return true;
-  }
-  if (action === 'start-scan') {
-    await startBarcodeScan();
-    return true;
-  }
-  if (action === 'stop-scan') {
-    stopScan();
-    render();
-    return true;
-  }
-  return false;
-}
-
-async function lookupBarcode(code) {
-  const cleaned = String(code || '').replace(/\s/g, '');
-  if (!cleaned) {
-    state.barcodeMessage = 'Enter the barcode digits first';
-    render();
-    return;
-  }
-  if (navigator.onLine === false) {
-    state.barcodeMessage = 'Offline. Enter calories and protein yourself.';
-    render();
-    return;
-  }
-  try {
-    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleaned)}.json?fields=product_name,product_name_th,nutriments,allergens_tags`);
-    const json = await response.json();
-    const product = productFromOff(json);
-    if (!product || product.kcal == null) {
-      state.barcodeMessage = 'Not found. Enter calories and protein yourself.';
-      renderBackground();
-      return;
-    }
-    state.foodDraft = { ...ensureFoodDraft(), ...product, barcode: cleaned };
-    state.barcodeMessage = product.basis === '100g' ? 'Per 100 g' : 'Per serving';
-  } catch {
-    state.barcodeMessage = 'Lookup failed. Enter calories and protein yourself.';
-  }
-  renderBackground();
-}
-
-async function startBarcodeScan() {
-  if (!('BarcodeDetector' in window)) {
-    state.barcodeMessage = 'This phone cannot scan with the camera. Type the barcode.';
-    render();
-    return;
-  }
-  try {
-    stopScan();
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    state.scanStream = stream;
-    state.scanning = true;
-    renderBackground();
-    const video = document.querySelector('[data-testid="barcode-video"]');
-    if (!video) return;
-    video.srcObject = stream;
-    await video.play();
-    const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-    state.scanTimer = setInterval(async () => {
-      if (!state.scanning) return;
-      try {
-        const codes = await detector.detect(video);
-        if (codes[0]?.rawValue) {
-          const found = codes[0].rawValue;
-          stopScan();
-          ensureFoodDraft().barcode = found;
-          await lookupBarcode(found);
-        }
-      } catch {
-        // A frame can fail before the camera is ready.
-      }
-    }, 500);
-  } catch {
-    stopScan();
-    state.barcodeMessage = 'Could not open the camera. Type the barcode.';
-    renderBackground();
-  }
-}
-
 function parseRoute() {
-  const parts = (location.hash || '#/today').replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  let parts;
+  try {
+    parts = (location.hash || '#/today').replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return { name: 'today' };
+  }
   const name = parts[0] || 'today';
   if (name === 'history' && parts[1]) return { name: 'session', id: parts[1] };
   if (name === 'exercise' && parts[1]) return { name: 'exercise', id: parts[1], variant: parts[2] || null };
@@ -1783,7 +1481,9 @@ document.addEventListener('change', (event) => {
 });
 
 window.addEventListener('hashchange', () => {
-  state.route = parseRoute();
+  const nextRoute = parseRoute();
+  if (state.route.name !== nextRoute.name || state.route.panel !== nextRoute.panel) food.leave();
+  state.route = nextRoute;
   state.sheet = null;
   if (state.route.panel === 'home' || state.route.name !== 'food') state.foodDraft = null;
   render();
@@ -1807,6 +1507,7 @@ document.addEventListener('focusout', () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshClock();
+  else if (state.scanning) { food.stopScan(); renderBackground(); }
 });
 window.addEventListener('focus', () => refreshClock());
 window.addEventListener('online', () => { flushSync(); });

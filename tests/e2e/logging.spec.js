@@ -44,22 +44,22 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
   await expect(next.locator('input[data-field="assistKg"]').first()).toHaveValue('35');
   await expect(next.locator('input[data-field="reps"]').first()).toHaveValue('6');
   await page.locator('.main').evaluate((el) => { el.scrollTop = 0; });
-  await page.screenshot({ path: '/opt/cursor/artifacts/today.png' });
+  await page.screenshot({ path: 'test-results/artifacts/today.png' });
 
   await next.locator('[data-action="confirm-set"]').first().click();
   await expect(page.getByTestId('rest-timer')).toBeVisible();
   await expect(next.locator('.set.is-done').first()).toContainText('35');
   await next.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await page.screenshot({ path: '/opt/cursor/artifacts/filled_exercise_card.png' });
+  await page.screenshot({ path: 'test-results/artifacts/filled_exercise_card.png' });
   await page.getByTestId('finish-workout').click();
   await expect(page.getByTestId('finish-summary')).toContainText('sets');
   await page.getByTestId('finish-summary').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: '/opt/cursor/artifacts/finish_summary.png' });
+  await page.screenshot({ path: 'test-results/artifacts/finish_summary.png' });
 
   await next.getByRole('link', { name: 'Assisted Pull-up' }).click();
   await expect(page.locator('h1')).toHaveText('Assisted Pull-up');
   await expect(page.getByTestId('exercise-chart')).toBeVisible();
-  await page.screenshot({ path: '/opt/cursor/artifacts/exercise_chart.png' });
+  await page.screenshot({ path: 'test-results/artifacts/exercise_chart.png' });
 
   await page.getByTestId('nav-body').click();
   await page.locator('[data-edit="body-date"]').fill('2026-12-21');
@@ -74,15 +74,15 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
   await expect(page.getByTestId('weight-average')).toContainText('100');
   await expect(page.getByTestId('screen-body')).toContainText('95');
   await page.locator('p.waist').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await page.screenshot({ path: '/opt/cursor/artifacts/body.png' });
+  await page.screenshot({ path: 'test-results/artifacts/body.png' });
   await page.getByTestId('body-chart').evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await page.screenshot({ path: '/opt/cursor/artifacts/body_chart.png' });
+  await page.screenshot({ path: 'test-results/artifacts/body_chart.png' });
 
   await page.getByTestId('nav-week').click();
   await expect(page.getByTestId('planned-count')).toHaveText('1/4');
   await expect(page.getByTestId('weekly')).toContainText('Upper/Lower 4 days');
   await page.locator('.main').evaluate((el) => { el.scrollTop = 0; });
-  await page.screenshot({ path: '/opt/cursor/artifacts/week_insight.png' });
+  await page.screenshot({ path: 'test-results/artifacts/week_insight.png' });
 
   await page.getByTestId('nav-today').click();
   await page.getByTestId('plan-name').click();
@@ -122,7 +122,7 @@ test('food log, shellfish warning, and offline reload', async ({ page, context }
   await page.getByRole('button', { name: 'Save food' }).click();
   await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
   await expect(page.getByTestId('day-kcal')).toHaveText('200');
-  await page.screenshot({ path: '/opt/cursor/artifacts/food_log.png' });
+  await page.screenshot({ path: 'test-results/artifacts/food_log.png' });
 
   await page.getByRole('link', { name: 'My foods' }).click();
   await page.getByRole('link', { name: 'Add food' }).click();
@@ -144,7 +144,7 @@ test('food log, shellfish warning, and offline reload', async ({ page, context }
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('rice')).toBeVisible();
-  await page.getByRole('link', { name: 'Barcode' }).click();
+  await page.getByRole('link', { name: 'Scan barcode' }).click();
   await expect(page.getByTestId('barcode-offline')).toBeVisible();
 });
 
@@ -181,7 +181,7 @@ test('a corrupted backup does not wipe existing food after reload', async ({ pag
   });
   await download;
   await expect(page.getByTestId('restore-error')).toContainText('still here');
-  await page.screenshot({ path: '/opt/cursor/artifacts/restore_error.png' });
+  await page.screenshot({ path: 'test-results/artifacts/restore_error.png' });
   await page.reload();
   await page.getByTestId('nav-food').click();
   await expect(page.getByText('rice')).toBeVisible();
@@ -320,7 +320,7 @@ test('restore preview then undo brings the previous log back after reload', asyn
   await expect(page.getByTestId('restore-preview')).toContainText('Food entries 1');
   await expect(page.getByTestId('restore-preview')).toContainText('Dec');
   await expect(page.getByTestId('confirm-sheet')).toContainText('safe copy');
-  await page.getByTestId('confirm-sheet').screenshot({ path: '/opt/cursor/artifacts/restore_preview.png' });
+  await page.getByTestId('confirm-sheet').screenshot({ path: 'test-results/artifacts/restore_preview.png' });
   await page.getByTestId('confirm-sheet').getByRole('button', { name: 'Import' }).dispatchEvent('click');
   await expect.poll(() => idbNames(page, 'sessions', 'sessionName')).toEqual(['Import test']);
   await expect(page.getByTestId('restore-error')).toHaveCount(0);
@@ -362,7 +362,7 @@ test('history marks finished sessions, and editing a set does not reopen one', a
   await expect(statuses).toHaveCount(2);
   await expect(statuses.nth(0)).toHaveText('Finished');
   await expect(statuses.nth(1)).toHaveText('In progress');
-  await page.locator('.hist-list').screenshot({ path: '/opt/cursor/artifacts/history_finished.png' });
+  await page.locator('.hist-list').screenshot({ path: 'test-results/artifacts/history_finished.png' });
 });
 
 test('a push-up card shows the difficulty signal after the top of every set', async ({ page }) => {
@@ -385,7 +385,7 @@ test('a push-up card shows the difficulty signal after the top of every set', as
   await next.scrollIntoViewIfNeeded();
   await expect(next.getByTestId('bw-signal')).toContainText('All sets hit the top');
   await expect(next.getByTestId('bw-signal')).toContainText('Raise the feet');
-  await next.screenshot({ path: '/opt/cursor/artifacts/bw-progression.png' });
+  await next.screenshot({ path: 'test-results/artifacts/bw-progression.png' });
 });
 
 test('a failed body save shows an error and keeps the old value', async ({ page }) => {

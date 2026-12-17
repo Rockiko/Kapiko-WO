@@ -93,14 +93,15 @@ async function writeSynced(storeName, op, recordOrId) {
     allReq.onsuccess = () => {
       const key = recordKey(recordOrId);
       const existing = allReq.result || [];
-      const match = existing.find((item) => item.store === storeName && item.op === op && recordKey(item.record) === key);
-      if (match && op === 'upsert') {
-        match.record = recordOrId;
-        match.updated_at = new Date().toISOString();
-        outbox.put(match);
-      } else {
-        outbox.add(outboxItem(storeName, op, recordOrId));
+      // An earlier operation may already be on its way to Sheets. Give
+      // every revision a fresh sequence so an old acknowledgement cannot
+      // remove a newer edit, while keeping only the latest queued intent.
+      for (const item of existing) {
+        if (item.store === storeName && recordKey(item.record) === key) {
+          outbox.delete(item.seq);
+        }
       }
+      outbox.add(outboxItem(storeName, op, recordOrId));
     };
     allReq.onerror = () => reject(allReq.error);
     tx.oncomplete = () => resolve();
