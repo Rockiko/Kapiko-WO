@@ -107,6 +107,7 @@ function foodsScreen(state) {
       <div class="meals">
         ${[0.5, 1, 1.5, 2].map((mult) => `<button type="button" data-action="log-food" data-food-id="${esc(food.id)}" data-multiplier="${mult}">${mult}×</button>`).join('')}
       </div>
+      <button type="button" class="ghost" data-action="remove-saved-food" data-food-id="${esc(food.id)}">Remove</button>
     </article>`).join('') || '<p class="empty">No saved foods yet</p>'}
     <a class="primary" href="#/food/new">Add food</a>`;
 }

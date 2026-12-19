@@ -106,14 +106,13 @@ export function validateRestoredData(data) {
   (data.body || []).forEach((entry, index) => {
     if (!entry || !isIsoDate(entry.date)) problems.push(`Body entry ${index + 1} has no date`);
   });
-  const foodIds = new Set((data.foods || []).map((food) => food?.id).filter(Boolean));
   (data.foods || []).forEach((food, index) => {
     if (!food?.id) problems.push(`Food ${index + 1} has no id`);
   });
+  // Logged meals store their own name and nutrition, even if the saved food was removed.
   (data.foodEntries || []).forEach((entry, index) => {
     if (!entry?.id) problems.push(`Meal ${index + 1} has no id`);
     if (!entry || !isIsoDate(entry.date)) problems.push(`Meal ${index + 1} has no date`);
-    if (entry?.foodId && !foodIds.has(entry.foodId)) problems.push(`Meal ${entry.id || index + 1} points at a food that is not in the file`);
   });
   (data.days || []).forEach((day, index) => {
     if (!day || !isIsoDate(day.date)) problems.push(`Day type ${index + 1} has no date`);

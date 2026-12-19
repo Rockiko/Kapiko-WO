@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { parseBackup } from '../../js/backup.js';
 import { expect, test } from '@playwright/test';
 
 const CODE = '5901234123457';
@@ -113,4 +115,37 @@ test('Thai bread search and saved food share one offline search screen', async (
   await expect(page.getByText('Whole-wheat bread', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '1×', exact: true }).click();
   await expect(page.getByTestId('food-log')).toContainText('ขนมปังร้านโปรด');
+});
+
+test('removing a saved food survives reload and backup without deleting logged meals', async ({ page }) => {
+  await page.goto('/#/food/foods');
+  await page.getByRole('link', { name: 'Add food' }).click();
+  await page.getByLabel('Name').fill('Saved rice');
+  await page.getByLabel('Calories (kcal)').fill('160');
+  await page.getByLabel('Protein (g)').fill('3');
+  await page.getByRole('button', { name: 'Save food' }).click();
+  const card = page.locator('[data-food-name="Saved rice"]');
+  await card.getByRole('button', { name: '1×', exact: true }).click();
+
+  await page.getByRole('link', { name: 'My foods' }).click();
+  await card.getByRole('button', { name: 'Remove', exact: true }).click();
+  const dialog = page.getByTestId('confirm-sheet');
+  await expect(dialog).toContainText('Previously logged meals will stay');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Remove', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Remove food' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('No saved foods yet')).toBeVisible();
+  await page.getByTestId('nav-food').click();
+  await expect(page.getByTestId('food-log')).toContainText('Saved rice');
+  await expect(page.getByTestId('food-log')).toContainText('160 kcal');
+
+  await page.getByTestId('nav-settings').click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const backup = parseBackup(await readFile(await (await downloaded).path(), 'utf8'));
+  expect(backup.foods).toHaveLength(0);
+  expect(backup.foodEntries.find((entry) => entry.name === 'Saved rice')?.kcal).toBe(160);
 });

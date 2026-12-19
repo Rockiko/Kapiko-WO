@@ -260,6 +260,21 @@ export function createFoodController({ state, db, render, renderBackground, flas
     if (action === 'save-barcode-food') {
       return foodAction('save-food', button);
     }
+    if (action === 'remove-saved-food') {
+      const food = state.foods.find((item) => item.id === button.dataset.foodId);
+      if (!food) return true;
+      ask('Remove saved food?', `${food.name} will be removed from My foods. Previously logged meals will stay in your history.`, 'Remove food', async () => {
+        try {
+          await db.deleteFood(food.id);
+        } catch {
+          showError('Could not remove the saved food');
+          return;
+        }
+        state.foods = state.foods.filter((item) => item.id !== food.id);
+        render();
+      });
+      return true;
+    }
     if (action === 'delete-entry') {
       const id = button.dataset.entryId;
       try {
