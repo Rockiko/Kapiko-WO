@@ -35,9 +35,9 @@ The app also calls `navigator.storage.persist()` so the browser is asked to keep
 
 ## Back up and restore
 
-Settings → **Export JSON** downloads one file with sessions, body entries, settings, programme versions, and which plan is active. That is the full backup. A reminder appears on Today if the last JSON export is more than 7 days old, or if you have never exported.
+Settings → **Export JSON** downloads one file with sessions, body entries, settings, programme versions, and which plan is active. This backs up workout and body data. From v1.7, normal exports do not include retired food logs. Old backups remain readable. A reminder appears on Today if the last JSON export is more than 7 days old, or if you have never exported.
 
-**Import / restore JSON** shows a preview (sessions, body days, food entries, backup date) and then replaces everything on this device with that file. Before that replace, the app downloads the current data. That downloaded file is the safe copy. Settings also keeps the latest pre-import snapshot on the phone, and **Undo last import** puts it back. Export records `exported_at`.
+**Import / restore JSON** shows a preview (sessions, body days, backup date) and then replaces everything on this device with that file. Before that replace, the app downloads the current data. That downloaded file is the safe copy. Settings also keeps the latest pre-import snapshot on the phone, and **Undo last import** puts it back. Export records `exported_at`.
 
 A session finishes itself when every visible planned set is confirmed. **Finish workout** still finishes it by hand. **Resume** reopens a finished session. Editing a set inside a finished session does not reopen it. Older logs that never stored `finished` count as finished when at least half the planned sets are logged. `finished: false` means the user chose Resume.
 
@@ -45,12 +45,6 @@ Two CSV files are for Excel (UTF-8 with BOM, ISO dates):
 
 - Training, one row per confirmed set: `date`, `programme_week`, `session`, `exercise`, `variant`, `set_no`, `load_kg`, `assist_kg`, `reps`, `seconds`, `plan_name`, `notes`
 - Body: `date`, `body_weight_kg`, `waist_cm`, `chest_cm`, `arm_cm`, `thigh_cm`
-- Nutrition, one row per day with food logged: `date`, `day_type`, `kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `meals_logged`, `estimated_flag`, `body_weight_kg`
-
-Food targets start 21 Dec 2026 (training 2300 kcal, rest 2100 kcal, protein 170 g and on target from 160 g). They are editable in Settings with an effective date. Food → **Scan barcode** uses the rear camera when permission is granted. The app first checks My foods on this device (including offline), then queries Open Food Facts with the barcode only. Thai products are not always listed; check the label, and save a missing/corrected item under that barcode to reuse it. Manual barcode entry is a fallback, not required for normal ingredients. Camera decoding runs on-device using the browser detector when available, with a bundled ZXing fallback for browsers such as Safari. Permission and a secure origin (HTTPS or localhost) are required.
-
-Food → **Search food** searches your saved foods and an offline catalogue using English or Thai names; it does not query USDA live. The starter catalog uses generic values per 100 g from [USDA FoodData Central SR Legacy](https://fdc.nal.usda.gov/download-datasets/), not values for a specific product. Choose the raw/cooked version that matches the weight and enter grams. Food shows protein, carbs, fat, and fibre separately from calories; missing label values are not treated as zero. For anything not listed, use Quick add or My foods → Add food.
-
 ## Sync to your own Google Sheet
 
 This sends a copy from the phone to a Google Sheet you own, through a free Apps Script. There is no cloud account, no charge, and nothing is pulled back. The JSON file is still the restore copy. The token is not written into the backup.

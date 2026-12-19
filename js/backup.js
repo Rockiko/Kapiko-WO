@@ -31,7 +31,7 @@ function exportSettings(settings) {
   return copy;
 }
 
-export function serializeBackup(state, exportedAt) {
+export function serializeBackup(state, exportedAt, { includeLegacyFood = true } = {}) {
   return JSON.stringify({
     format: BACKUP_FORMAT,
     formatVersion: 2,
@@ -42,10 +42,12 @@ export function serializeBackup(state, exportedAt) {
     planAssignments: state.assignments,
     sessions: state.sessions,
     body: state.body,
-    foods: state.foods || [],
-    foodEntries: state.foodEntries || [],
-    days: state.days || [],
-    nutritionVersions: state.nutritionVersions || [],
+    ...(includeLegacyFood ? {
+      foods: state.foods || [],
+      foodEntries: state.foodEntries || [],
+      days: state.days || [],
+      nutritionVersions: state.nutritionVersions || [],
+    } : {}),
   }, null, 2);
 }
 

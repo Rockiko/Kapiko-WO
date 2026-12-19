@@ -1,3 +1,6 @@
+import { formatThai, weekdayTh } from './dates.js';
+import { esc } from './util.js';
+
 export const MUSCLES = [
   ['chest', 'Chest'],
   ['back', 'Back'],
@@ -104,4 +107,17 @@ export function chartCaption(tracking, equipment) {
   if (tracking === 'seconds') return 'Best seconds';
   if (tracking === 'reps') return 'Best reps';
   return equipment === 'dumbbell' ? 'Best load (kg/side)' : 'Best load (kg)';
+}
+
+export function thaiDateField(edit, iso) {
+  return `<label class="date-field">
+    <span>${esc(weekdayTh(iso))} ${esc(formatThai(iso))}</span>
+    <input type="date" data-edit="${esc(edit)}" value="${esc(iso)}" aria-label="Choose date">
+  </label>`;
+}
+
+export function numValue(value) {
+  if (value == null || value === '') return '';
+  const n = Number(value);
+  return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '';
 }

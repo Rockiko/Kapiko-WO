@@ -40,11 +40,6 @@ async function typeAllFields(page, delay, settleMs = 0) {
   await load.scrollIntoViewIfNeeded();
   await typeKeepingFocus(load, '22.5', delay, settleMs);
 
-  await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await typeKeepingFocus(page.locator('[data-edit="food-kcal"]'), '2300', delay, settleMs);
-
   await page.getByTestId('nav-settings').click();
   await page.getByRole('button', { name: 'Training defaults' }).click();
   const step = page.locator('[data-edit="setting-load"]');

@@ -109,57 +109,12 @@ test('mobile logging flow, progression, weekly count, and offline reload', async
   await expect(page.getByTestId('planned-count')).toHaveText('1/3');
 });
 
-test('food log, shellfish warning, and offline reload', async ({ page, context }) => {
+test('a corrupted backup does not wipe existing body data after reload', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
-  await page.getByTestId('nav-food').click();
-  await expect(page.getByTestId('kcal-remaining')).toBeVisible();
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await page.locator('[data-edit="food-name"]').fill('rice');
-  await page.locator('[data-edit="food-kcal"]').fill('200');
-  await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'Save food' }).click();
-  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
-  await page.screenshot({ path: 'test-results/artifacts/food_log.png' });
-
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await page.locator('[data-edit="food-name"]').fill('tom yum');
-  await page.locator('[data-edit="food-kcal"]').fill('180');
-  await page.locator('[data-edit="food-protein"]').fill('15');
-  await page.locator('[data-edit="food-shellfish"]').check();
-  await page.getByRole('button', { name: 'Save food' }).click();
-  await page.locator('[data-food-name="tom yum"]').getByRole('button', { name: '1×' }).click();
-  await expect(page.getByTestId('shellfish-warning')).toBeVisible();
-  await page.getByRole('button', { name: 'Log it' }).click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('380');
-
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.evaluate(async () => (await import('/js/db.js')).putBody({ date: '2026-12-22', bodyWeightKg: 80 }));
   await page.reload();
-  await page.waitForFunction(() => navigator.serviceWorker.controller);
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.getByText('rice')).toBeVisible();
-  await page.getByRole('link', { name: 'Scan barcode' }).click();
-  await expect(page.getByTestId('barcode-offline')).toBeVisible();
-});
-
-test('a corrupted backup does not wipe existing food after reload', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
-  await page.goto('/');
-  await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await page.locator('[data-edit="food-name"]').fill('rice');
-  await page.locator('[data-edit="food-kcal"]').fill('200');
-  await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'Save food' }).click();
-  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
 
   await page.getByTestId('nav-settings').click();
   const bad = {
@@ -183,9 +138,7 @@ test('a corrupted backup does not wipe existing food after reload', async ({ pag
   await expect(page.getByTestId('restore-error')).toContainText('still here');
   await page.screenshot({ path: 'test-results/artifacts/restore_error.png' });
   await page.reload();
-  await page.getByTestId('nav-food').click();
-  await expect(page.getByText('rice')).toBeVisible();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
+  await expect.poll(() => idbNames(page, 'body', 'bodyWeightKg')).toEqual([80]);
 });
 
 const NUTRITION = [{
@@ -227,15 +180,9 @@ function fileOf(name, data) {
 test('negative and fractional reps are rejected and the log stays', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
-  await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await page.locator('[data-edit="food-name"]').fill('rice');
-  await page.locator('[data-edit="food-kcal"]').fill('200');
-  await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'Save food' }).click();
-  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.evaluate(async () => (await import('/js/db.js')).putBody({ date: '2026-12-22', bodyWeightKg: 80 }));
+  await page.reload();
 
   await page.getByTestId('nav-settings').click();
   const bad = {
@@ -264,22 +211,15 @@ test('negative and fractional reps are rejected and the log stays', async ({ pag
   await expect(page.getByTestId('restore-error')).toContainText('reps');
   await expect(page.getByTestId('restore-preview')).toHaveCount(0);
   await page.reload();
-  await page.getByTestId('nav-food').click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
+  await expect.poll(() => idbNames(page, 'body', 'bodyWeightKg')).toEqual([80]);
 });
 
 test('restore preview then undo brings the previous log back after reload', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T05:00:00Z') });
   await page.goto('/');
-  await page.getByTestId('nav-food').click();
-  await page.getByRole('link', { name: 'My foods' }).click();
-  await page.getByRole('link', { name: 'Add food' }).click();
-  await page.locator('[data-edit="food-name"]').fill('rice');
-  await page.locator('[data-edit="food-kcal"]').fill('200');
-  await page.locator('[data-edit="food-protein"]').fill('4');
-  await page.getByRole('button', { name: 'Save food' }).click();
-  await page.locator('[data-food-name="rice"]').getByRole('button', { name: '1×' }).click();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.evaluate(async () => (await import('/js/db.js')).putBody({ date: '2026-12-22', bodyWeightKg: 80 }));
+  await page.reload();
 
   const incoming = {
     format: 'daizuke-gym-backup',
@@ -317,7 +257,7 @@ test('restore preview then undo brings the previous log back after reload', asyn
   await page.locator('#import-file').setInputFiles(fileOf('incoming.json', incoming));
   await download;
   await expect(page.getByTestId('restore-preview')).toContainText('Sessions 1');
-  await expect(page.getByTestId('restore-preview')).toContainText('Food entries 1');
+  await expect(page.getByTestId('restore-preview')).not.toContainText('Food entries');
   await expect(page.getByTestId('restore-preview')).toContainText('Dec');
   await expect(page.getByTestId('confirm-sheet')).toContainText('safe copy');
   await page.getByTestId('confirm-sheet').screenshot({ path: 'test-results/artifacts/restore_preview.png' });
@@ -330,12 +270,10 @@ test('restore preview then undo brings the previous log back after reload', asyn
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('undo-restore')).toBeEnabled();
   await page.getByTestId('undo-restore').dispatchEvent('click');
-  await expect.poll(() => idbNames(page, 'foods', 'name')).toEqual(['rice']);
+  await expect.poll(() => idbNames(page, 'body', 'bodyWeightKg')).toEqual([80]);
   await page.reload();
-  await page.getByTestId('nav-food').click();
-  await expect(page.getByText('rice')).toBeVisible();
-  await expect(page.getByTestId('day-kcal')).toHaveText('200');
-  await expect(page.getByText('boiled egg')).toHaveCount(0);
+  await page.getByTestId('nav-body').click();
+  await expect(page.locator('[data-edit="body-weight"]')).toHaveValue('80');
 });
 
 test('history marks finished sessions, and editing a set does not reopen one', async ({ page }) => {

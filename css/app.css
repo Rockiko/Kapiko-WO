@@ -441,7 +441,7 @@ button:disabled { opacity: 0.45; }
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: #0c100d;
   border-top: 1px solid var(--line);
   z-index: 4;

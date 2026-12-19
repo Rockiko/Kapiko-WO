@@ -1,8 +1,7 @@
 import { parseBackup, serializeBackup, summarizeBackup } from './backup.js';
-import { bodyCsv, nutritionCsv, trainingCsv } from './csv.js';
+import { bodyCsv, trainingCsv } from './csv.js';
 import { formatThai } from './dates.js';
-import { dayTypeFor, defaultNutritionVersion, nutritionTargetOn } from './nutrition.js';
-import { createFoodController } from './food-controller.js';
+import { defaultNutritionVersion } from './nutrition.js';
 import {
   addDays,
   programmeWeek,
@@ -53,13 +52,7 @@ const state = {
   foodEntries: [],
   days: [],
   nutritionVersions: [],
-  nutritionDraft: null,
-  foodDraft: null,
-  foodMeal: 1,
-  foodEstimated: false,
   chartMetric: 'load',
-  barcodeMessage: '',
-  scanning: false,
   route: { name: 'today' },
   standalone: false,
   persistGranted: null,
@@ -77,8 +70,6 @@ const state = {
   sync: { url: '', token: '', lastOkAt: '', lastError: '' },
   syncPending: 0,
 };
-
-const food = createFoodController({ state, db, render, renderBackground, flash, showError, ask });
 
 let writeChain = Promise.resolve();
 let routeKey = '';
@@ -394,23 +385,13 @@ function render() {
       derive();
       if (state.route.name === 'today') prepareToday();
       if (state.route.name === 'programme' && !state.editor) initEditor();
-      if (state.route.name === 'settings' && !state.nutritionDraft && state.nutritionVersions) {
-        const current = nutritionTargetOn(state.nutritionVersions, todayISO()) || defaultNutritionVersion();
-        state.nutritionDraft = { ...current };
-      }
-      if (state.route.name === 'food' && state.route.panel !== 'home' && !state.foodDraft) {
-        state.foodDraft = {};
-      }
-      if (state.route.name !== 'food' || state.route.panel !== 'barcode') food.stopScan();
     }
     const previous = document.querySelector('.main');
     const scrollTop = previous?.scrollTop || 0;
     const key = `${state.route.name}:${state.route.id || ''}:${state.route.variant || ''}`;
     const same = key === routeKey;
     const app = document.getElementById('app');
-    const cameraVideo = state.scanning && app.querySelector('[data-testid="barcode-video"]');
     app.innerHTML = renderApp(state);
-    if (cameraVideo) app.querySelector('[data-testid="barcode-video"]')?.replaceWith(cameraVideo);
     const next = document.querySelector('.main');
     if (next && same) next.scrollTop = scrollTop;
     routeKey = key;
@@ -602,10 +583,6 @@ async function switchPlan(planId, scope) {
   render();
 }
 
-function dayTypeForDate(date) {
-  return dayTypeFor(date, state.ctx?.plan, state.days, state.ctx?.cycleStart);
-}
-
 function applyEdit(el, { renderNow }) {
   const key = el.dataset.edit;
   const value = el.type === 'checkbox' ? el.checked : el.value;
@@ -614,36 +591,6 @@ function applyEdit(el, { renderNow }) {
     void persistSync(partial);
     return;
   }
-  if (key === 'food-estimated') {
-    state.foodEstimated = !!value;
-    if (renderNow) render();
-    return;
-  }
-  if (key === 'food-date') {
-    state.foodDate = value || todayISO();
-    if (renderNow) render();
-    return;
-  }
-  if (key?.startsWith('nut-')) {
-    if (!state.nutritionDraft) return;
-    if (key === 'nut-effective') state.nutritionDraft.effectiveFrom = value;
-    else {
-      const map = {
-        'nut-trainingKcal': 'trainingKcal',
-        'nut-restKcal': 'restKcal',
-        'nut-proteinG': 'proteinG',
-        'nut-proteinOnTargetG': 'proteinOnTargetG',
-        'nut-fatMinG': 'fatMinG',
-        'nut-fatMaxG': 'fatMaxG',
-        'nut-fibreMinG': 'fibreMinG',
-        'nut-fibreMaxG': 'fibreMaxG',
-      };
-      if (map[key]) state.nutritionDraft[map[key]] = parseNum(value);
-    }
-    if (renderNow) render();
-    return;
-  }
-  if (food.edit(el, key, value)) return;
   if (key === 'setting-start-draft') {
     if (state.startDateDraft != null) state.startDateDraft = value;
     return;
@@ -947,7 +894,7 @@ async function onClick(event) {
     await saveSettings({});
     download(
       `daizuke-backup-${todayISO()}.json`,
-      serializeBackup(state, state.settings.lastBackupAt),
+      serializeBackup(state, state.settings.lastBackupAt, { includeLegacyFood: false }),
       'application/json',
     );
     flash('Exported. Check that the file downloaded. Export again if you do not see it.');
@@ -962,17 +909,12 @@ async function onClick(event) {
     download(`daizuke-body-${todayISO()}.csv`, bodyCsv(state.body), 'text/csv;charset=utf-8');
     return;
   }
-  if (action === 'export-nutrition') {
-    download(`daizuke-nutrition-${todayISO()}.csv`, nutritionCsv(state.foodEntries, state.body, (date) => dayTypeForDate(date)), 'text/csv;charset=utf-8');
-    return;
-  }
   if (action === 'chart-metric') {
     const key = `${state.route.id || ''}:${state.route.variant || ''}`;
     state.chartMetricFor = { ...(state.chartMetricFor || {}), [key]: button.dataset.metric };
     render();
     return;
   }
-  if (await food.action(action, button)) return;
   if (action === 'sync-test') {
     if (!syncReady()) {
       showError('Add the URL and token first');
@@ -1024,7 +966,6 @@ async function onClick(event) {
     state.foodEntries = payload.foodEntries;
     state.days = payload.days;
     state.nutritionVersions = payload.nutritionVersions;
-    state.nutritionDraft = null;
     state.ephemeral = null;
     state.openLogId = null;
     state.editor = null;
@@ -1359,7 +1300,6 @@ async function onImport(event) {
     state.foodEntries = parsed.foodEntries || [];
     state.days = parsed.days || [];
     state.nutritionVersions = parsed.nutritionVersions || [];
-    state.nutritionDraft = null;
     state.ephemeral = null;
     state.openLogId = null;
     state.editor = null;
@@ -1381,8 +1321,7 @@ function parseRoute() {
   const name = parts[0] || 'today';
   if (name === 'history' && parts[1]) return { name: 'session', id: parts[1] };
   if (name === 'exercise' && parts[1]) return { name: 'exercise', id: parts[1], variant: parts[2] || null };
-  if (name === 'food') return { name: 'food', panel: parts[1] || 'home' };
-  if (['today', 'history', 'week', 'body', 'settings', 'programme', 'food'].includes(name)) return { name };
+  if (['today', 'history', 'week', 'body', 'settings', 'programme'].includes(name)) return { name };
   return { name: 'today' };
 }
 
@@ -1551,11 +1490,8 @@ document.addEventListener('change', (event) => {
 });
 
 window.addEventListener('hashchange', () => {
-  const nextRoute = parseRoute();
-  if (state.route.name !== nextRoute.name || state.route.panel !== nextRoute.panel) food.leave();
-  state.route = nextRoute;
+  state.route = parseRoute();
   state.sheet = null;
-  if (state.route.panel === 'home' || state.route.name !== 'food') state.foodDraft = null;
   render();
 });
 
@@ -1577,7 +1513,6 @@ document.addEventListener('focusout', () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshClock();
-  else if (state.scanning) { food.stopScan(); renderBackground(); }
 });
 window.addEventListener('focus', () => refreshClock());
 window.addEventListener('online', () => { flushSync(); });

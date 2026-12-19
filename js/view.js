@@ -1,9 +1,7 @@
 import { lineChartSvg } from './chart.js';
 import { addDays, formatThai, programmeWeek, programmeWeekStart, weekdayTh } from './dates.js';
-import { foodScreen, numValue, thaiDateField } from './food-view.js';
 import { APP_VERSION } from './version.js';
-import { adherenceWarnings, averageBodyWeight, latestBodyWeight, movingAverage, nutritionWeekSummary, plannedMuscleSets, seriesValue, topSetPoint, weeklyExerciseStatus } from './insights.js';
-import { dailyTotals, dayTypeFor, kcalTarget, nutritionTargetOn } from './nutrition.js';
+import { adherenceWarnings, averageBodyWeight, latestBodyWeight, movingAverage, plannedMuscleSets, seriesValue, topSetPoint, weeklyExerciseStatus } from './insights.js';
 import {
   chartCaption,
   fmt,
@@ -12,6 +10,8 @@ import {
   lastTimeText,
   loadUnit,
   muscleName,
+  numValue,
+  thaiDateField,
   MUSCLES,
   EQUIPMENT_OPTIONS,
   rangeText,
@@ -145,7 +145,6 @@ function icon(name) {
     week: '<path d="M5 6h14v13H5zM5 10h14M8 4v4M16 4v4"/>',
     body: '<circle cx="12" cy="8" r="3"/><path d="M6.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/>',
-    food: '<path d="M6 4v7a3 3 0 0 0 6 0V4M9 14v6M15 4c1.5 3 1.5 6 0 8 2 0 4-2 4-5 0-3-2-5-4-3z"/>',
   };
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
 }
@@ -466,18 +465,6 @@ function fmtSets(n) {
 
 function insightCard(state, start, end, done, planned, adherence) {
   const progress = weeklyExerciseStatus(state.sessions, start, end, state.body);
-  const food = nutritionWeekSummary(
-    state.foodEntries || [],
-    state.days || [],
-    state.ctx.plan,
-    state.nutritionVersions || [],
-    start,
-    end,
-    (date, plan, days) => dayTypeFor(date, plan, days, state.ctx.cycleStart),
-    nutritionTargetOn,
-    dailyTotals,
-    kcalTarget,
-  );
   const list = (title, items) => (items.length ? `<p><strong>${title}</strong> ${items.map((item) => esc(item)).join(', ')}</p>` : '');
   const muscles = (title, items) => (items.length
     ? `<p><strong>${title}</strong> ${items.map((item) => `${esc(muscleName(item.id))} ${fmtSets(item.count)}`).join(', ')}</p>`
@@ -489,7 +476,6 @@ function insightCard(state, start, end, done, planned, adherence) {
     ${list('Stalled 3 times or more', progress.stalled)}
     ${list('Regressed', progress.regressed)}
     ${adherence.warn ? muscles('Below the plan', adherence.under) : '<p class="hint">No muscle warning until a set is logged</p>'}
-    ${food ? `<p><strong>Food</strong> average ${esc(fmt(food.kcal))} / ${esc(fmt(food.kcalTarget))} kcal · protein ${esc(fmt(food.protein))} / ${esc(fmt(food.proteinTarget))} g across ${food.days} days</p>` : '<p class="hint">No food logged this week</p>'}
   </section>`;
 }
 
@@ -623,20 +609,6 @@ function bodyScreen(state) {
     <ul class="recent">${recent.map((item) => `<li><span>${esc(formatThai(item.date))}</span><span>${item.bodyWeightKg == null ? '' : `${esc(fmt(item.bodyWeightKg))} kg`}</span><span>${item.waistCm == null ? '' : `${esc(fmt(item.waistCm))} cm`}</span></li>`).join('')}</ul>`;
 }
 
-function nutritionFields(draft) {
-  if (!draft) return '';
-  const field = (label, key) => `<label class="field">${label}<input inputmode="decimal" data-edit="nut-${key}" value="${numValue(draft[key])}"></label>`;
-  return `${field('Training day (kcal)', 'trainingKcal')}
-    ${field('Rest day (kcal)', 'restKcal')}
-    ${field('Protein (g)', 'proteinG')}
-    ${field('Protein counts from (g)', 'proteinOnTargetG')}
-    ${field('Fat low (g)', 'fatMinG')}
-    ${field('Fat high (g)', 'fatMaxG')}
-    ${field('Fibre low (g)', 'fibreMinG')}
-    ${field('Fibre high (g)', 'fibreMaxG')}
-    <label class="field">Effective from ${thaiDateField('nut-effective', draft.effectiveFrom || '2026-12-21')}</label>`;
-}
-
 function settingsScreen(state) {
   const when = state.settings.lastBackupAt
     ? formatBackup(state.settings.lastBackupAt)
@@ -684,12 +656,6 @@ function settingsScreen(state) {
       <p class="hint">Add, remove, swap exercises, edit sets, and switch plans in the app. History follows the exercise id, so renaming does not drop it.</p>
       <button type="button" class="ghost" data-action="ask-reload-seed">Load the starter programme as a new version</button>
     </section>
-    <section class="panel">
-      <h2>Food targets</h2>
-      ${nutritionFields(state.nutritionDraft)}
-      <button type="button" class="primary" data-action="save-nutrition">Save targets from the chosen date</button>
-      <p class="hint">Before the effective date you can log food, but targets stay hidden. Protein counts as on target from the minimum.</p>
-    </section>
     <section class="panel" data-testid="backup-panel">
       <h2>Backup</h2>
       <p class="hint" data-testid="last-backup">Last backup: ${esc(when)} · the 7-day reminder follows the JSON file</p>
@@ -700,7 +666,6 @@ function settingsScreen(state) {
       <input id="import-file" type="file" accept="application/json,.json" hidden>
       <button type="button" class="ghost" data-action="export-training">Export training CSV</button>
       <button type="button" class="ghost" data-action="export-body">Export body CSV</button>
-      <button type="button" class="ghost" data-action="export-nutrition">Export food CSV</button>
       <p class="hint">CSV is UTF-8 with a BOM so Excel opens it. Training columns: date, programme_week, session, exercise, variant, set_no, load_kg, assist_kg, reps, seconds, plan_name, notes</p>
     </section>
     <section class="panel" data-testid="sync-panel">
@@ -1005,10 +970,10 @@ function plansSheet(state) {
 
 function confirmSheet(state) {
   const confirm = state.confirm;
-  const testId = confirm.kind === 'shellfish' ? 'shellfish-warning' : confirm.kind === 'new-day' ? 'new-day-prompt' : 'confirm-sheet';
+  const testId = confirm.kind === 'new-day' ? 'new-day-prompt' : 'confirm-sheet';
   const preview = confirm.preview;
   const previewHtml = preview
-    ? `<ul data-testid="restore-preview"><li>Sessions ${preview.sessions}</li><li>Body days ${preview.bodyDays}</li><li>Food entries ${preview.foodEntries}</li><li>Backup date ${preview.exportedAt ? esc(formatThai(String(preview.exportedAt).slice(0, 10))) : 'No date'}</li></ul>`
+    ? `<ul data-testid="restore-preview"><li>Sessions ${preview.sessions}</li><li>Body days ${preview.bodyDays}</li><li>Backup date ${preview.exportedAt ? esc(formatThai(String(preview.exportedAt).slice(0, 10))) : 'No date'}</li></ul>`
     : '';
   return `<div class="sheet-backdrop" data-action="confirm-no"></div>
     <div class="sheet" role="dialog" data-testid="${testId}">
@@ -1049,7 +1014,6 @@ function nav(state) {
   const name = state.route.name === 'session' ? 'history' : state.route.name === 'programme' ? 'settings' : state.route.name;
   const items = [
     ['today', 'Today', '#/today'],
-    ['food', 'Food', '#/food'],
     ['history', 'History', '#/history'],
     ['week', 'Week', '#/week'],
     ['body', 'Body', '#/body'],
@@ -1065,7 +1029,6 @@ function screen(state) {
     case 'session': return sessionScreen(state);
     case 'exercise': return exerciseScreen(state);
     case 'week': return weekScreen(state);
-    case 'food': return foodScreen(state);
     case 'body': return bodyScreen(state);
     case 'settings': return settingsScreen(state);
     case 'programme': return programmeScreen(state);

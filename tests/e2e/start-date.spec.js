@@ -28,7 +28,7 @@ test('save a Monday start date without changing existing workout history', async
   await expect(page.getByTestId('ramp-badge')).toBeVisible();
   const stored = await page.evaluate(async () => (await (await import('/js/db.js')).allSessions()).find((x) => x.id === 'existing-workout'));
   expect(stored).toEqual(past);
-  for (const tab of ['today', 'food', 'history', 'week', 'body', 'settings']) {
+  for (const tab of ['today', 'history', 'week', 'body', 'settings']) {
     await page.getByTestId(`nav-${tab}`).click();
     await page.waitForURL(`**/#/${tab}`);
     const main = page.locator('main');
